@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'saad-workshop-sw-v3';
+const CACHE_VERSION = 'saad-workshop-sw-v4';
 const STATIC_ASSETS = [
   './',
   './index.html',
