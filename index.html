@@ -1,0 +1,1848 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#13294B" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ورشة سعد" />
+  <title>ورشة سعد أبو زهير - إدارة الورشة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --navy: #13294B;
+      --navy-light: #1e3d6f;
+      --bg: #F3F4F6;
+      --card: #FFFFFF;
+      --text: #111827;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --red: #DC2626;
+      --red-bg: #FEE2E2;
+      --blue: #1D4ED8;
+      --blue-bg: #DBEAFE;
+      --amber: #D97706;
+      --amber-bg: #FEF3C7;
+      --green: #059669;
+      --green-bg: #D1FAE5;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 84px; min-height: 100vh; }
+    
+    /* Header */
+    .app-header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .app-header h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: -0.2px; }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.14);
+      border: none;
+      color: #fff;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+
+    .container { max-width: 640px; margin: 0 auto; padding: 14px; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px 12px;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      border: 1px solid rgba(0,0,0,0.03);
+      cursor: pointer;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+    .kpi-value { font-size: 1.45rem; font-weight: 800; color: var(--text); line-height: 1.2; }
+    .kpi-value.danger { color: var(--red); }
+    .kpi-value.success { color: var(--green); }
+
+    /* Primary CTA */
+    .btn-primary {
+      width: 100%;
+      background: var(--navy);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 3px 10px rgba(19, 41, 75, 0.2);
+      margin-bottom: 18px;
+    }
+    .btn-primary:active { background: var(--navy-light); transform: scale(0.99); }
+
+    /* Section Header */
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #374151;
+      margin: 16px 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .section-title span.count { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      border: 1px solid rgba(0,0,0,0.04);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .card:active { transform: scale(0.99); }
+    .card-right { display: flex; align-items: center; gap: 11px; flex: 1; min-width: 0; }
+    .card-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: #FEF3C7;
+      color: #B45309;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .card-icon.blue { background: var(--blue-bg); color: var(--blue); }
+    .card-icon.green { background: var(--green-bg); color: var(--green); }
+    .card-icon.red { background: var(--red-bg); color: var(--red); }
+    .card-info { min-width: 0; flex: 1; }
+    .card-title { font-size: 0.98rem; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+    .card-left { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+
+    /* Badges */
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-working { background: var(--blue-bg); color: var(--blue); }
+    .badge-done { background: var(--green-bg); color: var(--green); }
+    .badge-late { background: var(--red-bg); color: var(--red); }
+    .badge-soon { background: var(--amber-bg); color: var(--amber); }
+    .badge-good { background: var(--green-bg); color: var(--green); }
+
+    .amount-due { color: var(--red); font-weight: 800; font-size: 0.85rem; }
+    .amount-ok { color: var(--green); font-weight: 700; font-size: 0.85rem; }
+
+    /* Search Bar */
+    .search-box {
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .search-box input {
+      width: 100%;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 40px 11px 14px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .search-box input:focus { border-color: var(--navy); }
+    .search-box svg {
+      position: absolute;
+      right: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Filter Pills */
+    .pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+    .pill {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 4px 10px;
+      z-index: 45;
+    }
+    .nav-item {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 10px;
+      flex: 1;
+    }
+    .nav-item.active { color: var(--navy); }
+    .nav-item.active .nav-icon-wrap { background: #FEF3C7; color: #B45309; padding: 3px 12px; border-radius: 10px; }
+    .nav-icon-wrap { padding: 3px 12px; display: flex; align-items: center; justify-content: center; }
+
+    /* Modal / Drawer */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 640px;
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 20px 20px 0 0;
+      padding: 18px 16px 28px;
+      animation: slideUp 0.2s ease-out;
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 1.05rem; font-weight: 800; color: var(--navy); }
+    .close-btn {
+      background: var(--bg);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    /* Forms */
+    .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.8rem; font-weight: 700; color: #374151; margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      background: #fff;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--navy); }
+
+    /* Parts mini table in order modal */
+    .part-row {
+      background: var(--bg);
+      padding: 10px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--red-bg); color: var(--red); }
+    .btn-success { background: var(--green); color: #fff; }
+    .btn-whatsapp { background: #25D366; color: #fff; }
+
+    /* Statement / Report Boxes */
+    .stat-summary {
+      background: var(--navy);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .stat-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      text-align: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .ledger-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      background: #fff;
+      border-radius: var(--radius);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+
+    @media print {
+      .app-header, .bottom-nav, .no-print { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .modal-overlay { position: static; background: none; display: block !important; }
+      .modal-sheet { max-height: none; box-shadow: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="app-header">
+    <h1 id="headerTitle">ورشة سعد أبو زهير</h1>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="exportExcel()" title="تصدير إلى Excel">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button class="icon-btn" onclick="openGlobalSearch()" title="بحث سريع">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="container" id="mainContent"></main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-tab="home" onclick="switchTab('home')">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      </div>
+      <span>الرئيسية</span>
+    </button>
+    <button class="nav-item" data-tab="orders" onclick="switchTab('orders')">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      </div>
+      <span>أوامر العمل</span>
+    </button>
+    <button class="nav-item" data-tab="customers" onclick="switchTab('customers')">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <span>الزبائن</span>
+    </button>
+    <button class="nav-item" data-tab="cars" onclick="switchTab('cars')">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+      </div>
+      <span>السيارات</span>
+    </button>
+    <button class="nav-item" data-tab="more" onclick="switchTab('more')">
+      <div class="nav-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </div>
+      <span>المزيد</span>
+    </button>
+  </nav>
+
+  <!-- Modal Container -->
+  <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+    <div class="modal-sheet" id="modalContent"></div>
+  </div>
+
+  <input type="file" id="excelFileInput" accept=".xlsx,.xls" style="display:none" onchange="handleExcelImport(event)" />
+
+<script>
+// --- PWA Manifest & Service Worker Setup (Single-File Offline Support) ---
+(function initPWA() {
+  try {
+    const manifest = {
+      name: "ورشة سعد أبو زهير - إدارة الورشة",
+      short_name: "ورشة سعد",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#F3F4F6",
+      theme_color: "#13294B",
+      dir: "rtl",
+      lang: "ar",
+      icons: [{
+        src: "data:image/svg+xml;base64," + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#13294B"/><path d="M135 65a32 32 0 0 0-43 43l-40 40a11 11 0 0 0 16 16l40-40a32 32 0 0 0 43-43l-18 18-12-4-4-12 18-18z" fill="#FBBF24"/></svg>'),
+        sizes: "192x192",
+        type: "image/svg+xml"
+      }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = URL.createObjectURL(blob);
+    document.head.appendChild(link);
+  } catch(e) {}
+})();
+
+// --- Initial Data from Attached Excel & Screenshot ---
+const DEFAULT_DATA = {
+  settings: {
+    workshopName: "ورشة سعد ابو زهير",
+    serviceIntervalDays: 180,
+    currency: ""
+  },
+  customers: [
+    { id: "c1", name: "أحمد الخطيب", phone: "0991234567", email: "ahmad@example.com", address: "دمشق - المزة", notes: "زبون دائم" },
+    { id: "c2", name: "سامر حداد", phone: "0937654321", email: "", address: "دمشق - باب توما", notes: "" },
+    { id: "c3", name: "ليلى منصور", phone: "0944556677", email: "layla@example.com", address: "جرمانا", notes: "تفضل التواصل بالواتساب" },
+    { id: "c4", name: "محمود ناظم", phone: "0955112233", email: "", address: "حلب", notes: "" }
+  ],
+  cars: [
+    { id: "v1", customerId: "c1", make: "تويوتا", model: "كامري", year: 2018, plate: "123456 دمشق", vin: "4T1BF1FK5JU000001", color: "أبيض", fuel: "بنزين", odometer: 145000, lastServiceDate: "2026-05-25", notes: "" },
+    { id: "v2", customerId: "c1", make: "هيونداي", model: "أكسنت", year: 2015, plate: "654321 دمشق", vin: "KMHCT4AE5FU000002", color: "فضي", fuel: "بنزين", odometer: 210500, lastServiceDate: "2026-11-01", notes: "" },
+    { id: "v3", customerId: "c2", make: "كيا", model: "سبورتاج", year: 2020, plate: "778899 ريف دمشق", vin: "KNDPM3AC5L7000003", color: "أسود", fuel: "ديزل", odometer: 98000, lastServiceDate: "2026-06-24", notes: "" },
+    { id: "v4", customerId: "c3", make: "نيسان", model: "صني", year: 2017, plate: "112233 دمشق", vin: "3N1AB7AP5HY000004", color: "أحمر", fuel: "بنزين", odometer: 176300, lastServiceDate: "2026-12-01", notes: "" },
+    { id: "v5", customerId: "c4", make: "سيارة", model: "", year: 2008, plate: "456789", vin: "", color: "", fuel: "بنزين", odometer: 190000, lastServiceDate: "2026-12-11", notes: "" }
+  ],
+  orders: [
+    {
+      id: "o1", entryDate: "2026-05-25", deliveryDate: "2026-05-26", customerId: "c1", carId: "v1", odometer: 140000,
+      complaint: "صيانة دورية", workDone: "تغيير زيت وفلاتر", labor: 20, paid: 65, status: "تم التسليم",
+      parts: [
+        { name: "زيت محرك 5W-30 (4 لتر)", brand: "Mobil", supplier: "مؤسسة النور", qty: 1, buyPrice: 18, sellPrice: 25 },
+        { name: "فلتر زيت", brand: "Bosch", supplier: "مؤسسة النور", qty: 1, buyPrice: 4, sellPrice: 7 },
+        { name: "فلتر هواء", brand: "Mann", supplier: "مؤسسة النور", qty: 1, buyPrice: 8, sellPrice: 13 }
+      ]
+    },
+    {
+      id: "o2", entryDate: "2026-11-01", deliveryDate: "2026-11-03", customerId: "c1", carId: "v2", odometer: 210000,
+      complaint: "صوت عند الفرملة", workDone: "تغيير فحمات أمامية وخرط الديسكات", labor: 30, paid: 65, status: "تم التسليم",
+      parts: [
+        { name: "فحمات فرامل أمامية", brand: "Brembo", supplier: "قطع الشام", qty: 1, buyPrice: 22, sellPrice: 35 }
+      ]
+    },
+    {
+      id: "o3", entryDate: "2026-12-01", deliveryDate: "2026-12-01", customerId: "c3", carId: "v4", odometer: 176300,
+      complaint: "لمبة المحرك مضاءة - كود P0420", workDone: "فحص الكتلايزر والحساسات", labor: 25, paid: 40, status: "تم التسليم",
+      parts: [
+        { name: "حساس أكسجين", brand: "Denso", supplier: "قطع الشام", qty: 1, buyPrice: 42, sellPrice: 60 }
+      ]
+    },
+    {
+      id: "o4", entryDate: "2026-12-10", deliveryDate: "", customerId: "c2", carId: "v3", odometer: 98000,
+      complaint: "ضعف في التكييف", workDone: "", labor: 0, paid: 0, status: "قيد العمل",
+      parts: []
+    },
+    {
+      id: "o5", entryDate: "2026-12-11", deliveryDate: "", customerId: "c4", carId: "v5", odometer: 190000,
+      complaint: "محريك مكربج", workDone: "توضيب وفحص المحرك", labor: 400, paid: 0, status: "قيد العمل",
+      parts: [
+        { name: "طقم إصلاح محرك", brand: "OEM", supplier: "مؤسسة النور", qty: 1, buyPrice: 450, sellPrice: 600 }
+      ]
+    }
+  ],
+  expenses: [
+    { id: "e1", date: "2026-12-05", category: "كهرباء ومولدات", amount: 50, notes: "اشتراك أمبيرات الورشة" }
+  ]
+};
+
+const STORAGE_KEY = "saad_workshop_pwa_v1";
+let state = loadState();
+let currentTab = "home";
+let orderFilter = "all";
+let searchTerm = "";
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2500);
+}
+
+// --- Helpers & Calculations ---
+const TODAY = "2026-12-13";
+
+function fmtNum(n) {
+  return Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+function fmtDateDisplay(iso) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-");
+  if (!d) return iso;
+  return `${d}/${m}/${y}`;
+}
+
+function getCustomer(id) {
+  return state.customers.find(c => c.id === id) || { name: "غير معروف", phone: "" };
+}
+
+function getCar(id) {
+  return state.cars.find(v => v.id === id) || { make: "", model: "", year: "", plate: "" };
+}
+
+function getCarDesc(car) {
+  if (!car) return "";
+  return [car.make, car.model, car.year].filter(Boolean).join(" ").trim();
+}
+
+function calcOrder(o) {
+  const partsSell = (o.parts || []).reduce((s, p) => s + (Number(p.qty || 1) * Number(p.sellPrice || 0)), 0);
+  const partsBuy = (o.parts || []).reduce((s, p) => s + (Number(p.qty || 1) * Number(p.buyPrice || 0)), 0);
+  const partsProfit = partsSell - partsBuy;
+  const labor = Number(o.labor || 0);
+  const total = partsSell + labor;
+  const paid = Number(o.paid || 0);
+  const due = Math.max(0, total - paid);
+  return { partsCount: (o.parts || []).length, partsSell, partsBuy, partsProfit, labor, total, paid, due };
+}
+
+function getServiceStatus(car) {
+  if (!car.lastServiceDate) return { status: "جيدة", daysDiff: 999, nextDate: "" };
+  const last = new Date(car.lastServiceDate);
+  const interval = Number(state.settings.serviceIntervalDays || 180);
+  const next = new Date(last.getTime() + interval * 86400000);
+  const now = new Date(TODAY);
+  const diffDays = Math.round((next - now) / 86400000);
+  const nextDate = next.toISOString().slice(0, 10);
+  if (diffDays < 0) return { status: "متأخرة", daysDiff: Math.abs(diffDays), nextDate };
+  if (diffDays <= 30) return { status: "قريبة", daysDiff: diffDays, nextDate };
+  return { status: "جيدة", daysDiff: diffDays, nextDate };
+}
+
+// --- Navigation ---
+function switchTab(tab) {
+  currentTab = tab;
+  searchTerm = "";
+  document.querySelectorAll(".nav-item").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.tab === tab);
+  });
+  render();
+}
+
+function render() {
+  document.getElementById("headerTitle").textContent = state.settings.workshopName || "ورشة سعد أبو زهير";
+  const main = document.getElementById("mainContent");
+  if (currentTab === "home") main.innerHTML = renderHome();
+  else if (currentTab === "orders") main.innerHTML = renderOrders();
+  else if (currentTab === "customers") main.innerHTML = renderCustomers();
+  else if (currentTab === "cars") main.innerHTML = renderCars();
+  else if (currentTab === "more") main.innerHTML = renderMore();
+}
+
+// --- 1. HOME VIEW ---
+function renderHome() {
+  const activeOrders = state.orders.filter(o => o.status !== "تم التسليم");
+  const currentMonth = TODAY.slice(0, 7); // 2026-12
+  const monthRevenue = state.orders
+    .filter(o => (o.entryDate || "").startsWith(currentMonth))
+    .reduce((sum, o) => sum + calcOrder(o).total, 0);
+
+  const dueServices = state.cars
+    .map(c => ({ car: c, svc: getServiceStatus(c), customer: getCustomer(c.customerId) }))
+    .filter(x => x.svc.status === "متأخرة" || x.svc.status === "قريبة");
+
+  const customerDues = state.customers.map(c => {
+    const due = state.orders.filter(o => o.customerId === c.id).reduce((s, o) => s + calcOrder(o).due, 0);
+    return { customer: c, due };
+  }).filter(x => x.due > 0);
+
+  const totalDue = customerDues.reduce((s, x) => s + x.due, 0);
+
+  return `
+    <div class="kpi-grid">
+      <div class="kpi-card" onclick="switchTab('orders')">
+        <div class="kpi-label">في الورشة الآن</div>
+        <div class="kpi-value">${activeOrders.length}</div>
+      </div>
+      <div class="kpi-card" onclick="openProfitReport()">
+        <div class="kpi-label">إيرادات هذا الشهر</div>
+        <div class="kpi-value">${fmtNum(monthRevenue)}</div>
+      </div>
+      <div class="kpi-card" onclick="switchTab('customers')">
+        <div class="kpi-label">متبقي على الزبائن</div>
+        <div class="kpi-value danger">${fmtNum(totalDue)}</div>
+      </div>
+      <div class="kpi-card" onclick="switchTab('cars')">
+        <div class="kpi-label">صيانة مستحقة</div>
+        <div class="kpi-value danger">${dueServices.length}</div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="openOrderModal()">
+      <span style="font-size:1.25rem;line-height:1">+</span> استقبال سيارة (أمر عمل جديد)
+    </button>
+
+    <div class="section-title">
+      <span>السيارات في الورشة</span>
+      <span class="count">${activeOrders.length}</span>
+    </div>
+    ${activeOrders.length === 0 ? `<div class="empty-state">لا توجد سيارات قيد العمل حالياً</div>` : activeOrders.map(o => {
+      const cust = getCustomer(o.customerId);
+      const car = getCar(o.carId);
+      const calc = calcOrder(o);
+      const carLine = [getCarDesc(car), car.plate].filter(Boolean).join(" • ");
+      return `
+        <div class="card" onclick="openOrderModal('${o.id}')">
+          <div class="card-right">
+            <div class="card-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            </div>
+            <div class="card-info">
+              <div class="card-title">${cust.name}</div>
+              <div class="card-sub">${carLine}</div>
+              <div class="card-sub">${fmtDateDisplay(o.entryDate)}${o.complaint ? ' • ' + o.complaint : ''}</div>
+            </div>
+          </div>
+          <div class="card-left">
+            <span class="badge badge-working">${o.status}</span>
+            ${calc.due > 0 ? `<span class="amount-due">متبقي ${fmtNum(calc.due)}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join("")}
+
+    <div class="section-title">
+      <span>صيانة دورية مستحقة</span>
+      <span class="count">${dueServices.length}</span>
+    </div>
+    ${dueServices.length === 0 ? `<div class="empty-state">جميع السيارات ضمن فترة الصيانة الجيدة</div>` : dueServices.map(({car, svc, customer}) => `
+      <div class="card" onclick="openCustomerStatement('${customer.id}')">
+        <div class="card-right">
+          <div class="card-icon" style="background:#FEF3C7;color:#B45309">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div class="card-info">
+            <div class="card-title">${customer.name}</div>
+            <div class="card-sub">${getCarDesc(car)} • ${svc.status === 'متأخرة' ? `متأخرة ${svc.daysDiff} يومًا` : `بعد ${svc.daysDiff} يومًا`}</div>
+          </div>
+        </div>
+        <div class="card-left">
+          <span class="badge ${svc.status === 'متأخرة' ? 'badge-late' : 'badge-soon'}">${svc.status}</span>
+        </div>
+      </div>
+    `).join("")}
+
+    <div class="section-title">
+      <span>مبالغ متبقية</span>
+      <span class="count">${customerDues.length}</span>
+    </div>
+    ${customerDues.length === 0 ? `<div class="empty-state">لا توجد ذمم متبقية على الزبائن</div>` : customerDues.map(({customer, due}) => `
+      <div class="card" onclick="openCustomerStatement('${customer.id}')">
+        <div class="card-right">
+          <div class="card-info">
+            <div class="card-title">${customer.name}</div>
+            <div class="card-sub">${customer.phone || 'بدون رقم هاتف'}</div>
+          </div>
+        </div>
+        <div class="card-left">
+          <span class="amount-due" style="font-size:1rem">${fmtNum(due)}</span>
+        </div>
+      </div>
+    `).join("")}
+  `;
+}
+
+// --- 2. ORDERS VIEW ---
+function renderOrders() {
+  let list = [...state.orders].sort((a, b) => (b.entryDate || "").localeCompare(a.entryDate || ""));
+  if (orderFilter === "working") list = list.filter(o => o.status !== "تم التسليم");
+  if (orderFilter === "done") list = list.filter(o => o.status === "تم التسليم");
+  if (orderFilter === "due") list = list.filter(o => calcOrder(o).due > 0);
+  if (searchTerm.trim()) {
+    const q = searchTerm.trim().toLowerCase();
+    list = list.filter(o => {
+      const cust = getCustomer(o.customerId);
+      const car = getCar(o.carId);
+      return cust.name.toLowerCase().includes(q) || (cust.phone || "").includes(q) || (car.plate || "").toLowerCase().includes(q) || (o.complaint || "").toLowerCase().includes(q);
+    });
+  }
+
+  return `
+    <button class="btn-primary" onclick="openOrderModal()">+ أمر عمل جديد</button>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="بحث بالاسم، رقم اللوحة، الهاتف أو العطل..." value="${searchTerm}" oninput="searchTerm=this.value; render()" />
+    </div>
+    <div class="pills">
+      <button class="pill ${orderFilter==='all'?'active':''}" onclick="orderFilter='all';render()">الكل (${state.orders.length})</button>
+      <button class="pill ${orderFilter==='working'?'active':''}" onclick="orderFilter='working';render()">قيد العمل</button>
+      <button class="pill ${orderFilter==='done'?'active':''}" onclick="orderFilter='done';render()">تم التسليم</button>
+      <button class="pill ${orderFilter==='due'?'active':''}" onclick="orderFilter='due';render()">عليها متبقي</button>
+    </div>
+    ${list.length === 0 ? `<div class="empty-state">لا توجد أوامر عمل مطابقة</div>` : list.map(o => {
+      const cust = getCustomer(o.customerId);
+      const car = getCar(o.carId);
+      const calc = calcOrder(o);
+      return `
+        <div class="card" onclick="openOrderModal('${o.id}')">
+          <div class="card-right">
+            <div class="card-icon ${o.status==='تم التسليم'?'green':''}">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            </div>
+            <div class="card-info">
+              <div class="card-title">${cust.name}</div>
+              <div class="card-sub">${getCarDesc(car)} ${car.plate ? '• ' + car.plate : ''}</div>
+              <div class="card-sub">${fmtDateDisplay(o.entryDate)} • الإجمالي: <b>${fmtNum(calc.total)}</b></div>
+            </div>
+          </div>
+          <div class="card-left">
+            <span class="badge ${o.status==='تم التسليم'?'badge-done':'badge-working'}">${o.status}</span>
+            ${calc.due > 0 ? `<span class="amount-due">متبقي ${fmtNum(calc.due)}</span>` : `<span class="amount-ok">مدفوع</span>`}
+          </div>
+        </div>
+      `;
+    }).join("")}
+  `;
+}
+
+// --- 3. CUSTOMERS VIEW ---
+function renderCustomers() {
+  let list = [...state.customers];
+  if (searchTerm.trim()) {
+    const q = searchTerm.trim().toLowerCase();
+    list = list.filter(c => {
+      const userCars = state.cars.filter(v => v.customerId === c.id);
+      const plateMatch = userCars.some(v => (v.plate || "").toLowerCase().includes(q));
+      return c.name.toLowerCase().includes(q) || (c.phone || "").includes(q) || plateMatch;
+    });
+  }
+
+  return `
+    <button class="btn-primary" onclick="openCustomerModal()">+ إضافة زبون جديد</button>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="بحث باسم الزبون، رقم الهاتف، أو رقم اللوحة..." value="${searchTerm}" oninput="searchTerm=this.value; render()" />
+    </div>
+    ${list.length === 0 ? `<div class="empty-state">لا يوجد زبائن مطابقون</div>` : list.map(c => {
+      const custOrders = state.orders.filter(o => o.customerId === c.id);
+      const totalSpent = custOrders.reduce((s, o) => s + calcOrder(o).total, 0);
+      const totalDue = custOrders.reduce((s, o) => s + calcOrder(o).due, 0);
+      const carCount = state.cars.filter(v => v.customerId === c.id).length;
+      return `
+        <div class="card" onclick="openCustomerStatement('${c.id}')">
+          <div class="card-right">
+            <div class="card-icon blue">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <div class="card-info">
+              <div class="card-title">${c.name}</div>
+              <div class="card-sub">${c.phone || 'بدون هاتف'} • ${carCount} سيارة • ${custOrders.length} زيارة</div>
+              <div class="card-sub">إجمالي الفواتير: <b>${fmtNum(totalSpent)}</b></div>
+            </div>
+          </div>
+          <div class="card-left">
+            ${totalDue > 0 ? `<span class="amount-due">متبقي ${fmtNum(totalDue)}</span>` : `<span class="badge badge-good">خالص</span>`}
+            <span style="font-size:0.75rem;color:var(--navy);font-weight:700">كشف حساب ←</span>
+          </div>
+        </div>
+      `;
+    }).join("")}
+  `;
+}
+
+// --- 4. CARS VIEW ---
+function renderCars() {
+  let list = [...state.cars];
+  if (searchTerm.trim()) {
+    const q = searchTerm.trim().toLowerCase();
+    list = list.filter(v => {
+      const cust = getCustomer(v.customerId);
+      return (v.plate || "").toLowerCase().includes(q) || getCarDesc(v).toLowerCase().includes(q) || cust.name.toLowerCase().includes(q) || (v.vin || "").toLowerCase().includes(q);
+    });
+  }
+
+  return `
+    <button class="btn-primary" onclick="openCarModal()">+ إضافة سيارة جديدة</button>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="بحث برقم اللوحة، نوع السيارة، الشاصي، أو المالك..." value="${searchTerm}" oninput="searchTerm=this.value; render()" />
+    </div>
+    ${list.length === 0 ? `<div class="empty-state">لا توجد سيارات مسجلة</div>` : list.map(v => {
+      const cust = getCustomer(v.customerId);
+      const svc = getServiceStatus(v);
+      return `
+        <div class="card" onclick="openCarModal('${v.id}')">
+          <div class="card-right">
+            <div class="card-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+            </div>
+            <div class="card-info">
+              <div class="card-title">${getCarDesc(v) || 'سيارة'} <span style="color:var(--navy);font-size:0.85rem">(${v.plate || 'بدون لوحة'})</span></div>
+              <div class="card-sub">المالك: <b>${cust.name}</b> • العداد: ${fmtNum(v.odometer)} كم</div>
+              <div class="card-sub">آخر صيانة: ${fmtDateDisplay(v.lastServiceDate) || '—'}</div>
+            </div>
+          </div>
+          <div class="card-left">
+            <span class="badge ${svc.status==='متأخرة'?'badge-late':(svc.status==='قريبة'?'badge-soon':'badge-good')}">${svc.status}</span>
+          </div>
+        </div>
+      `;
+    }).join("")}
+  `;
+}
+
+// --- 5. MORE / REPORTS / EXCEL / SETTINGS VIEW ---
+function renderMore() {
+  return `
+    <div class="section-title">التقارير والمحاسبة</div>
+    <div class="card" onclick="openProfitReport()">
+      <div class="card-right">
+        <div class="card-icon green">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="card-info">
+          <div class="card-title">تقرير الأرباح والمصاريف</div>
+          <div class="card-sub">تفصيل أجور اليد، أرباح القطع، وصافي الربح</div>
+        </div>
+      </div>
+      <span>←</span>
+    </div>
+
+    <div class="card" onclick="openExpensesModal()">
+      <div class="card-right">
+        <div class="card-icon red">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        </div>
+        <div class="card-info">
+          <div class="card-title">سجل مصاريف الورشة</div>
+          <div class="card-sub">إضافة وتعديل المصاريف التشغيلية (${state.expenses.length} سجل)</div>
+        </div>
+      </div>
+      <span>←</span>
+    </div>
+
+    <div class="section-title">البيانات ومزامنة Excel</div>
+    <div class="card" onclick="exportExcel()">
+      <div class="card-right">
+        <div class="card-icon blue">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        </div>
+        <div class="card-info">
+          <div class="card-title">تصدير البيانات إلى Excel (.xlsx)</div>
+          <div class="card-sub">حفظ نسخة كاملة بنفس تنسيق الشيت المعتمد</div>
+        </div>
+      </div>
+      <span>←</span>
+    </div>
+
+    <div class="card" onclick="document.getElementById('excelFileInput').click()">
+      <div class="card-right">
+        <div class="card-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div class="card-info">
+          <div class="card-title">استيراد بيانات من ملف Excel</div>
+          <div class="card-sub">تحديث التطبيق من ملف إكسل الورشة</div>
+        </div>
+      </div>
+      <span>←</span>
+    </div>
+
+    <div class="section-title">إعدادات الورشة</div>
+    <div class="card" style="display:block;cursor:default">
+      <div class="form-group">
+        <label>اسم الورشة</label>
+        <input type="text" value="${state.settings.workshopName}" onchange="state.settings.workshopName=this.value;saveState();render();showToast('تم حفظ الاسم')" />
+      </div>
+      <div class="form-group" style="margin-bottom:0">
+        <label>الفترة بين كل صيانة دورية (بالأيام)</label>
+        <input type="number" value="${state.settings.serviceIntervalDays}" onchange="state.settings.serviceIntervalDays=Number(this.value)||180;saveState();showToast('تم تحديث فترة الصيانة')" />
+      </div>
+    </div>
+
+    <div class="section-title">معلومات التطبيق (PWA)</div>
+    <div class="card" style="display:block;cursor:default;font-size:0.84rem;color:var(--muted);line-height:1.6">
+      <b style="color:var(--text)">تثبيت التطبيق على الهاتف:</b><br>
+      • <b>أندرويد (Chrome):</b> اضغط على القائمة (⋮) ثم اختر <b>"الإضافة إلى الشاشة الرئيسية"</b> أو <b>"تثبيت التطبيق"</b>.<br>
+      • <b>آيفون (Safari):</b> اضغط على زر المشاركة ثم اختر <b>"إضافة إلى الصفحة الرئيسية"</b>.<br>
+      يعمل التطبيق بشكل كامل دون إنترنت ويحفظ بياناتك تلقائياً على جهازك.
+    </div>
+  `;
+}
+
+// --- MODALS ---
+function openModal(html) {
+  document.getElementById("modalContent").innerHTML = html;
+  document.getElementById("modalOverlay").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modalOverlay").classList.remove("open");
+}
+
+// Global Quick Search Modal
+function openGlobalSearch() {
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">بحث سريع (لوحة / هاتف / اسم)</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="gSearchInput" placeholder="اكتب رقم اللوحة أو الهاتف أو اسم الزبون..." oninput="runGlobalSearch(this.value)" autofocus />
+    </div>
+    <div id="gSearchResults"><div class="empty-state">ابدأ الكتابة للبحث الفوري في الزبائن والسيارات...</div></div>
+  `);
+  setTimeout(() => document.getElementById("gSearchInput")?.focus(), 100);
+}
+
+function runGlobalSearch(q) {
+  const box = document.getElementById("gSearchResults");
+  q = (q || "").trim().toLowerCase();
+  if (!q) {
+    box.innerHTML = `<div class="empty-state">ابدأ الكتابة للبحث الفوري...</div>`;
+    return;
+  }
+  const matchedCustomers = state.customers.filter(c =>
+    c.name.toLowerCase().includes(q) || (c.phone || "").includes(q)
+  );
+  const matchedCars = state.cars.filter(v =>
+    (v.plate || "").toLowerCase().includes(q) || getCarDesc(v).toLowerCase().includes(q)
+  );
+
+  let html = "";
+  matchedCustomers.forEach(c => {
+    html += `
+      <div class="card" onclick="closeModal();openCustomerStatement('${c.id}')">
+        <div class="card-info">
+          <div class="card-title">زبون: ${c.name}</div>
+          <div class="card-sub">${c.phone || ''}</div>
+        </div>
+        <span class="badge badge-working">كشف حساب</span>
+      </div>`;
+  });
+  matchedCars.forEach(v => {
+    const cust = getCustomer(v.customerId);
+    html += `
+      <div class="card" onclick="closeModal();openCustomerStatement('${cust.id}')">
+        <div class="card-info">
+          <div class="card-title">سيارة: ${getCarDesc(v)} (${v.plate})</div>
+          <div class="card-sub">المالك: ${cust.name} • ${cust.phone || ''}</div>
+        </div>
+        <span class="badge badge-soon">الملف</span>
+      </div>`;
+  });
+  box.innerHTML = html || `<div class="empty-state">لا توجد نتائج مطابقة</div>`;
+}
+
+// Customer Statement Modal (كشف حساب لكل زبون)
+function openCustomerStatement(customerId) {
+  const cust = getCustomer(customerId);
+  const custCars = state.cars.filter(v => v.customerId === customerId);
+  const custOrders = state.orders.filter(o => o.customerId === customerId).sort((a,b) => (b.entryDate||"").localeCompare(a.entryDate||""));
+
+  let totalBilled = 0, totalPaid = 0, totalDue = 0;
+  custOrders.forEach(o => {
+    const c = calcOrder(o);
+    totalBilled += c.total;
+    totalPaid += c.paid;
+    totalDue += c.due;
+  });
+
+  openModal(`
+    <div class="modal-header no-print">
+      <div class="modal-title">كشف حساب زبون</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+
+    <div class="stat-summary">
+      <div style="display:flex;justify-content:space-between;align-items:start">
+        <div>
+          <div style="font-size:1.15rem;font-weight:800">${cust.name}</div>
+          <div style="font-size:0.82rem;opacity:0.85">${cust.phone || 'بدون هاتف'} ${cust.address ? '• ' + cust.address : ''}</div>
+        </div>
+        <button class="btn-sm no-print" style="background:rgba(255,255,255,0.2);color:#fff" onclick="openCustomerModal('${cust.id}')">تعديل</button>
+      </div>
+      <div class="stat-grid-3">
+        <div>
+          <div style="font-size:0.75rem;opacity:0.8">إجمالي الفواتير</div>
+          <div style="font-size:1.15rem;font-weight:800">${fmtNum(totalBilled)}</div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem;opacity:0.8">المدفوع</div>
+          <div style="font-size:1.15rem;font-weight:800;color:#6EE7B7">${fmtNum(totalPaid)}</div>
+        </div>
+        <div>
+          <div style="font-size:0.75rem;opacity:0.8">المتبقي عليه</div>
+          <div style="font-size:1.15rem;font-weight:800;color:#FCA5A5">${fmtNum(totalDue)}</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap" class="no-print">
+      ${totalDue > 0 ? `<button class="btn-sm btn-success" onclick="recordCustomerPayment('${cust.id}', ${totalDue})">+ تسديد دفعة</button>` : ''}
+      <button class="btn-sm btn-whatsapp" onclick="shareStatementWhatsApp('${cust.id}')">إرسال واتساب</button>
+      <button class="btn-sm btn-outline" onclick="window.print()">طباعة الكشف</button>
+      <button class="btn-sm btn-outline" onclick="openOrderModal(null, '${cust.id}')">+ أمر عمل</button>
+    </div>
+
+    <div class="section-title" style="margin-top:6px">سيارات الزبون (${custCars.length})</div>
+    ${custCars.map(v => `
+      <div style="background:var(--bg);padding:9px 12px;border-radius:10px;margin-bottom:6px;font-size:0.84rem;display:flex;justify-content:space-between">
+        <span><b>${getCarDesc(v)}</b> • لوحة: ${v.plate || '—'}</span>
+        <span>العداد: ${fmtNum(v.odometer)} كم</span>
+      </div>
+    `).join("") || '<div style="font-size:0.82rem;color:var(--muted);margin-bottom:10px">لا توجد سيارات مسجلة</div>'}
+
+    <div class="section-title">سجل الفواتير وأوامر العمل (${custOrders.length})</div>
+    ${custOrders.length === 0 ? `<div class="empty-state">لا توجد فواتير مسجلة لهذا الزبون</div>` : custOrders.map(o => {
+      const car = getCar(o.carId);
+      const c = calcOrder(o);
+      return `
+        <div class="ledger-item" onclick="openOrderModal('${o.id}')" style="cursor:pointer">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <b>${fmtDateDisplay(o.entryDate)} • ${getCarDesc(car)}</b>
+            <span class="badge ${o.status==='تم التسليم'?'badge-done':'badge-working'}">${o.status}</span>
+          </div>
+          <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px">${o.complaint || ''} ${o.workDone ? '— ' + o.workDone : ''}</div>
+          ${(o.parts && o.parts.length) ? `
+            <div style="font-size:0.78rem;background:var(--bg);padding:6px 8px;border-radius:8px;margin-bottom:6px">
+              القطع: ${o.parts.map(p => `${p.name} (${fmtNum(p.qty * p.sellPrice)})`).join("، ")}
+            </div>
+          ` : ''}
+          <div style="display:flex;justify-content:space-between;font-size:0.83rem;border-top:1px dashed var(--border);padding-top:6px">
+            <span>القطع: ${fmtNum(c.partsSell)} | اليد: ${fmtNum(c.labor)}</span>
+            <span>الإجمالي: <b>${fmtNum(c.total)}</b> | المتبقي: <b style="color:${c.due>0?'var(--red)':'var(--green)'}">${fmtNum(c.due)}</b></span>
+          </div>
+        </div>
+      `;
+    }).join("")}
+  `);
+}
+
+function recordCustomerPayment(customerId, maxDue) {
+  const amountStr = prompt(`أدخل المبلغ المدفوع من الزبون (المتبقي الكلي: ${fmtNum(maxDue)}):`, maxDue);
+  if (amountStr === null) return;
+  let remaining = Number(amountStr);
+  if (isNaN(remaining) || remaining <= 0) return showToast("يرجى إدخال مبلغ صحيح");
+
+  const custOrders = state.orders.filter(o => o.customerId === customerId && calcOrder(o).due > 0);
+  for (const o of custOrders) {
+    if (remaining <= 0) break;
+    const due = calcOrder(o).due;
+    const pay = Math.min(due, remaining);
+    o.paid = Number(o.paid || 0) + pay;
+    remaining -= pay;
+  }
+  saveState();
+  render();
+  openCustomerStatement(customerId);
+  showToast("تم تسجيل الدفعة وتحديث كشف الحساب");
+}
+
+function shareStatementWhatsApp(customerId) {
+  const cust = getCustomer(customerId);
+  const custOrders = state.orders.filter(o => o.customerId === customerId);
+  let totalBilled = 0, totalPaid = 0, totalDue = 0;
+  custOrders.forEach(o => {
+    const c = calcOrder(o);
+    totalBilled += c.total; totalPaid += c.paid; totalDue += c.due;
+  });
+  let text = `*كشف حساب - ${state.settings.workshopName}*
+`;
+  text += `الزبون: ${cust.name}
+`;
+  text += `إجمالي الفواتير: ${fmtNum(totalBilled)}
+`;
+  text += `المدفوع: ${fmtNum(totalPaid)}
+`;
+  text += `*المبلغ المتبقي: ${fmtNum(totalDue)}*
+`;
+  const phone = (cust.phone || "").replace(/[^0-9]/g, "");
+  const waPhone = phone.startsWith("09") ? "963" + phone.slice(1) : phone;
+  window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`, "_blank");
+}
+
+// Profit Report Modal (تقرير الأرباح: أجور اليد، أرباح القطع، والمصاريف)
+function openProfitReport() {
+  let filterMonth = "";
+  window._renderProfitBody = function(month) {
+    filterMonth = month;
+    const orders = month ? state.orders.filter(o => (o.entryDate || "").startsWith(month)) : state.orders;
+    const expenses = month ? state.expenses.filter(e => (e.date || "").startsWith(month)) : state.expenses;
+
+    let totalRevenue = 0, totalLabor = 0, totalPartsSell = 0, totalPartsBuy = 0, totalPartsProfit = 0;
+    orders.forEach(o => {
+      const c = calcOrder(o);
+      totalRevenue += c.total;
+      totalLabor += c.labor;
+      totalPartsSell += c.partsSell;
+      totalPartsBuy += c.partsBuy;
+      totalPartsProfit += c.partsProfit;
+    });
+    const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const netProfit = totalLabor + totalPartsProfit - totalExpenses;
+
+    document.getElementById("profitBody").innerHTML = `
+      <div class="stat-summary">
+        <div style="font-size:0.82rem;opacity:0.85">صافي الربح الفعلي (أجور اليد + ربح القطع - المصاريف)</div>
+        <div style="font-size:1.85rem;font-weight:800;margin-top:4px;color:${netProfit>=0?'#6EE7B7':'#FCA5A5'}">${fmtNum(netProfit)}</div>
+        <div class="stat-grid-3">
+          <div>
+            <div style="font-size:0.74rem;opacity:0.8">إجمالي أجور اليد</div>
+            <div style="font-size:1.05rem;font-weight:800">${fmtNum(totalLabor)}</div>
+          </div>
+          <div>
+            <div style="font-size:0.74rem;opacity:0.8">أرباح القطع</div>
+            <div style="font-size:1.05rem;font-weight:800">${fmtNum(totalPartsProfit)}</div>
+          </div>
+          <div>
+            <div style="font-size:0.74rem;opacity:0.8">المصاريف</div>
+            <div style="font-size:1.05rem;font-weight:800;color:#FCA5A5">${fmtNum(totalExpenses)}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ledger-item">
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+          <span>إجمالي المبيعات والفواتير</span><b>${fmtNum(totalRevenue)}</b>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+          <span>إجمالي بيع القطع للزبائن</span><b>${fmtNum(totalPartsSell)}</b>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+          <span>إجمالي تكلفة شراء القطع</span><b>${fmtNum(totalPartsBuy)}</b>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);color:var(--green)">
+          <span>صافي ربح القطع</span><b>${fmtNum(totalPartsProfit)}</b>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);color:var(--blue)">
+          <span>إجمالي أجور اليد (المصنعية)</span><b>${fmtNum(totalLabor)}</b>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0;color:var(--red)">
+          <span>إجمالي مصاريف الورشة</span><b>- ${fmtNum(totalExpenses)}</b>
+        </div>
+      </div>
+    `;
+  };
+
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">تقرير الأرباح والمصاريف</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group">
+      <label>تصفية حسب الشهر (اتركه فارغاً لعرض الإجمالي الكلي)</label>
+      <input type="month" onchange="window._renderProfitBody(this.value)" />
+    </div>
+    <div id="profitBody"></div>
+  `);
+  window._renderProfitBody("");
+}
+
+// Expenses Modal
+function openExpensesModal() {
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">مصاريف الورشة</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div style="background:var(--bg);padding:12px;border-radius:12px;margin-bottom:14px">
+      <div class="form-row">
+        <div class="form-group">
+          <label>التاريخ</label>
+          <input type="date" id="expDate" value="${TODAY}" />
+        </div>
+        <div class="form-group">
+          <label>المبلغ</label>
+          <input type="number" id="expAmount" placeholder="0" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>البند / البيان</label>
+        <input type="text" id="expCat" placeholder="مثال: كهرباء، إيجار، عدة، ضيافة..." />
+      </div>
+      <button class="btn-primary" style="margin-bottom:0" onclick="addExpense()">+ إضافة مصروف</button>
+    </div>
+    <div class="section-title">سجل المصاريف</div>
+    ${state.expenses.map((e, idx) => `
+      <div class="ledger-item" style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <b>${e.category}</b>
+          <div style="font-size:0.78rem;color:var(--muted)">${fmtDateDisplay(e.date)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <b style="color:var(--red)">${fmtNum(e.amount)}</b>
+          <button class="btn-sm btn-danger" onclick="state.expenses.splice(${idx},1);saveState();openExpensesModal()">حذف</button>
+        </div>
+      </div>
+    `).join("") || '<div class="empty-state">لا توجد مصاريف مسجلة</div>'}
+  `);
+}
+
+function addExpense() {
+  const date = document.getElementById("expDate").value || TODAY;
+  const amount = Number(document.getElementById("expAmount").value || 0);
+  const category = document.getElementById("expCat").value.trim() || "مصروف عام";
+  if (amount <= 0) return showToast("أدخل مبلغ المصروف");
+  state.expenses.unshift({ id: "e" + Date.now(), date, amount, category });
+  saveState();
+  openExpensesModal();
+  showToast("تمت إضافة المصروف");
+}
+
+// Customer Add/Edit Modal
+function openCustomerModal(id = null) {
+  const c = id ? getCustomer(id) : { name: "", phone: "", email: "", address: "", notes: "" };
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">${id ? 'تعديل بيانات الزبون' : 'إضافة زبون جديد'}</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group"><label>اسم الزبون *</label><input id="cName" value="${c.name}" placeholder="الاسم الكامل" /></div>
+    <div class="form-group"><label>رقم الهاتف</label><input id="cPhone" type="tel" value="${c.phone || ''}" placeholder="09xxxxxxxx" /></div>
+    <div class="form-group"><label>العنوان</label><input id="cAddr" value="${c.address || ''}" placeholder="المدينة / الحي" /></div>
+    <div class="form-group"><label>ملاحظات</label><input id="cNotes" value="${c.notes || ''}" /></div>
+    <button class="btn-primary" onclick="saveCustomer('${id || ''}')">حفظ بيانات الزبون</button>
+  `);
+}
+
+function saveCustomer(id) {
+  const name = document.getElementById("cName").value.trim();
+  if (!name) return showToast("يرجى إدخال اسم الزبون");
+  const data = {
+    name,
+    phone: document.getElementById("cPhone").value.trim(),
+    address: document.getElementById("cAddr").value.trim(),
+    notes: document.getElementById("cNotes").value.trim()
+  };
+  if (id) {
+    const idx = state.customers.findIndex(x => x.id === id);
+    if (idx > -1) state.customers[idx] = { ...state.customers[idx], ...data };
+  } else {
+    state.customers.push({ id: "c" + Date.now(), email: "", ...data });
+  }
+  saveState();
+  closeModal();
+  render();
+  showToast("تم حفظ الزبون بنجاح");
+}
+
+// Car Add/Edit Modal
+function openCarModal(id = null) {
+  const v = id ? getCar(id) : { customerId: state.customers[0]?.id || "", make: "", model: "", year: "", plate: "", vin: "", color: "", fuel: "بنزين", odometer: 0, lastServiceDate: TODAY, notes: "" };
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">${id ? 'تعديل بيانات السيارة' : 'إضافة سيارة جديدة'}</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group">
+      <label>المالك (الزبون) *</label>
+      <select id="vCust">
+        ${state.customers.map(c => `<option value="${c.id}" ${c.id===v.customerId?'selected':''}>${c.name} (${c.phone||''})</option>`).join("")}
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>الشركة المصنعة</label><input id="vMake" value="${v.make}" placeholder="مثال: أودي، تويوتا..." /></div>
+      <div class="form-group"><label>الموديل</label><input id="vModel" value="${v.model}" placeholder="مثال: A8، كامري..." /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>سنة الصنع</label><input id="vYear" type="number" value="${v.year}" placeholder="2020" /></div>
+      <div class="form-group"><label>رقم اللوحة *</label><input id="vPlate" value="${v.plate}" placeholder="123456 حلب" /></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>قراءة العداد (كم)</label><input id="vOdo" type="number" value="${v.odometer}" /></div>
+      <div class="form-group"><label>تاريخ آخر صيانة</label><input id="vLastSvc" type="date" value="${v.lastServiceDate || TODAY}" /></div>
+    </div>
+    <div class="form-group"><label>رقم الشاصي (VIN)</label><input id="vVin" value="${v.vin || ''}" /></div>
+    <button class="btn-primary" onclick="saveCar('${id || ''}')">حفظ السيارة</button>
+  `);
+}
+
+function saveCar(id) {
+  const customerId = document.getElementById("vCust").value;
+  if (!customerId) return showToast("يرجى إضافة زبون أولاً");
+  const data = {
+    customerId,
+    make: document.getElementById("vMake").value.trim(),
+    model: document.getElementById("vModel").value.trim(),
+    year: document.getElementById("vYear").value.trim(),
+    plate: document.getElementById("vPlate").value.trim(),
+    odometer: Number(document.getElementById("vOdo").value || 0),
+    lastServiceDate: document.getElementById("vLastSvc").value,
+    vin: document.getElementById("vVin").value.trim()
+  };
+  if (id) {
+    const idx = state.cars.findIndex(x => x.id === id);
+    if (idx > -1) state.cars[idx] = { ...state.cars[idx], ...data };
+  } else {
+    state.cars.push({ id: "v" + Date.now(), color: "", fuel: "بنزين", notes: "", ...data });
+  }
+  saveState();
+  closeModal();
+  render();
+  showToast("تم حفظ بيانات السيارة");
+}
+
+// Order Add/Edit Modal (أمر عمل + قطع الغيار + الحساب التلقائي)
+let editingParts = [];
+
+function openOrderModal(orderId = null, preCustomerId = null) {
+  const isEdit = Boolean(orderId);
+  const o = isEdit ? state.orders.find(x => x.id === orderId) : {
+    entryDate: TODAY,
+    deliveryDate: "",
+    customerId: preCustomerId || state.customers[0]?.id || "",
+    carId: "",
+    odometer: "",
+    complaint: "",
+    workDone: "",
+    labor: 0,
+    paid: 0,
+    status: "قيد العمل",
+    parts: []
+  };
+  editingParts = JSON.parse(JSON.stringify(o.parts || []));
+
+  openModal(`
+    <div class="modal-header">
+      <div class="modal-title">${isEdit ? 'تعديل أمر العمل والفاتورة' : 'استقبال سيارة (أمر عمل جديد)'}</div>
+      <button class="close-btn" onclick="closeModal()">×</button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>الزبون *</label>
+        <select id="oCust" onchange="updateOrderCarSelect(this.value)">
+          <option value="__new__">+ زبون جديد سريع...</option>
+          ${state.customers.map(c => `<option value="${c.id}" ${c.id===o.customerId?'selected':''}>${c.name}</option>`).join("")}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>السيارة *</label>
+        <select id="oCar"></select>
+      </div>
+    </div>
+
+    <div id="quickNewBox" style="display:none;background:var(--bg);padding:10px;border-radius:10px;margin-bottom:12px">
+      <div style="font-size:0.8rem;font-weight:800;color:var(--navy);margin-bottom:6px">بيانات الزبون والسيارة الجديدة</div>
+      <div class="form-row">
+        <input id="qCustName" placeholder="اسم الزبون *" />
+        <input id="qCustPhone" placeholder="رقم الهاتف" />
+      </div>
+      <div class="form-row" style="margin-top:8px">
+        <input id="qCarMake" placeholder="نوع السيارة (مثال: أودي A8)" />
+        <input id="qCarPlate" placeholder="رقم اللوحة" />
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group"><label>تاريخ الدخول</label><input type="date" id="oEntry" value="${o.entryDate}" /></div>
+      <div class="form-group"><label>الحالة</label>
+        <select id="oStatus">
+          <option value="قيد العمل" ${o.status==='قيد العمل'?'selected':''}>قيد العمل</option>
+          <option value="بانتظار قطع" ${o.status==='بانتظار قطع'?'selected':''}>بانتظار قطع</option>
+          <option value="تم التسليم" ${o.status==='تم التسليم'?'selected':''}>تم التسليم</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group"><label>قراءة العداد (كم)</label><input type="number" id="oOdo" value="${o.odometer || ''}" /></div>
+      <div class="form-group"><label>تاريخ التسليم</label><input type="date" id="oDeliv" value="${o.deliveryDate || ''}" /></div>
+    </div>
+
+    <div class="form-group"><label>الشكوى / العطل</label><input id="oComplaint" value="${o.complaint || ''}" placeholder="وصف العطل..." /></div>
+    <div class="form-group"><label>العمل المنجز</label><input id="oWork" value="${o.workDone || ''}" placeholder="ما تم إصلاحه..." /></div>
+
+    <div class="section-title" style="margin-top:8px">
+      <span>القطع المشتراة للسيارة</span>
+      <button type="button" class="btn-sm btn-outline" onclick="addPartRow()">+ إضافة قطعة</button>
+    </div>
+    <div id="partsContainer"></div>
+
+    <div style="background:var(--bg);padding:12px;border-radius:12px;margin-top:10px">
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:6px"><label>أجرة اليد</label><input type="number" id="oLabor" value="${o.labor || 0}" oninput="recalcOrderPreview()" /></div>
+        <div class="form-group" style="margin-bottom:6px"><label>المبلغ المدفوع</label><input type="number" id="oPaid" value="${o.paid || 0}" oninput="recalcOrderPreview()" /></div>
+      </div>
+      <div id="orderTotalsPreview" style="font-size:0.86rem;padding-top:6px;border-top:1px solid var(--border);display:flex;justify-content:space-between"></div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn-primary" style="margin-bottom:0;flex:1" onclick="saveOrder('${orderId || ''}')">حفظ أمر العمل</button>
+      ${isEdit ? `<button class="btn-sm btn-danger" onclick="deleteOrder('${orderId}')">حذف</button>` : ''}
+    </div>
+  `);
+
+  updateOrderCarSelect(o.customerId, o.carId);
+  renderPartsContainer();
+}
+
+function updateOrderCarSelect(custId, selectedCarId = null) {
+  const quickBox = document.getElementById("quickNewBox");
+  const carSel = document.getElementById("oCar");
+  if (custId === "__new__") {
+    quickBox.style.display = "block";
+    carSel.innerHTML = `<option value="__new_car__">سيارة جديدة</option>`;
+    return;
+  }
+  quickBox.style.display = "none";
+  const cars = state.cars.filter(v => v.customerId === custId);
+  carSel.innerHTML = cars.map(v => `<option value="${v.id}" ${v.id===selectedCarId?'selected':''}>${getCarDesc(v)} (${v.plate || 'بدون لوحة'})</option>`).join("")
+    + `<option value="__add_car__">+ إضافة سيارة جديدة لهذا الزبون...</option>`;
+}
+
+function renderPartsContainer() {
+  const box = document.getElementById("partsContainer");
+  if (editingParts.length === 0) {
+    box.innerHTML = `<div style="font-size:0.8rem;color:var(--muted);margin-bottom:8px">لا توجد قطع مضافة (اضغط + إضافة قطعة)</div>`;
+  } else {
+    box.innerHTML = editingParts.map((p, idx) => `
+      <div class="part-row">
+        <div style="display:flex;gap:6px;margin-bottom:6px">
+          <input placeholder="اسم القطعة *" value="${p.name || ''}" onchange="editingParts[${idx}].name=this.value" style="flex:2" />
+          <input placeholder="الماركة / المورد" value="${p.brand || ''}" onchange="editingParts[${idx}].brand=this.value" style="flex:1" />
+          <button type="button" class="btn-sm btn-danger" onclick="editingParts.splice(${idx},1);renderPartsContainer()">×</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
+          <div><label style="font-size:0.72rem">الكمية</label><input type="number" value="${p.qty || 1}" oninput="editingParts[${idx}].qty=Number(this.value)||1;recalcOrderPreview()" /></div>
+          <div><label style="font-size:0.72rem">سعر الشراء</label><input type="number" value="${p.buyPrice || 0}" oninput="editingParts[${idx}].buyPrice=Number(this.value)||0;recalcOrderPreview()" /></div>
+          <div><label style="font-size:0.72rem">البيع للزبون</label><input type="number" value="${p.sellPrice || 0}" oninput="editingParts[${idx}].sellPrice=Number(this.value)||0;recalcOrderPreview()" /></div>
+        </div>
+      </div>
+    `).join("");
+  }
+  recalcOrderPreview();
+}
+
+function addPartRow() {
+  editingParts.push({ name: "", brand: "", supplier: "", qty: 1, buyPrice: 0, sellPrice: 0 });
+  renderPartsContainer();
+}
+
+function recalcOrderPreview() {
+  const partsSell = editingParts.reduce((s, p) => s + (Number(p.qty||1) * Number(p.sellPrice||0)), 0);
+  const partsBuy = editingParts.reduce((s, p) => s + (Number(p.qty||1) * Number(p.buyPrice||0)), 0);
+  const labor = Number(document.getElementById("oLabor")?.value || 0);
+  const paid = Number(document.getElementById("oPaid")?.value || 0);
+  const total = partsSell + labor;
+  const due = Math.max(0, total - paid);
+  const profit = (partsSell - partsBuy) + labor;
+  const el = document.getElementById("orderTotalsPreview");
+  if (el) {
+    el.innerHTML = `
+      <span>القطع: <b>${fmtNum(partsSell)}</b> | الإجمالي: <b>${fmtNum(total)}</b></span>
+      <span>المتبقي: <b style="color:${due>0?'var(--red)':'var(--green)'}">${fmtNum(due)}</b> (الربح: ${fmtNum(profit)})</span>
+    `;
+  }
+}
+
+function saveOrder(orderId) {
+  let custId = document.getElementById("oCust").value;
+  let carId = document.getElementById("oCar").value;
+
+  if (custId === "__new__") {
+    const qName = document.getElementById("qCustName").value.trim();
+    if (!qName) return showToast("يرجى إدخال اسم الزبون");
+    custId = "c" + Date.now();
+    state.customers.push({
+      id: custId,
+      name: qName,
+      phone: document.getElementById("qCustPhone").value.trim(),
+      email: "", address: "", notes: ""
+    });
+    carId = "v" + (Date.now() + 1);
+    state.cars.push({
+      id: carId,
+      customerId: custId,
+      make: document.getElementById("qCarMake").value.trim() || "سيارة",
+      model: "", year: "",
+      plate: document.getElementById("qCarPlate").value.trim(),
+      vin: "", color: "", fuel: "بنزين",
+      odometer: Number(document.getElementById("oOdo").value || 0),
+      lastServiceDate: document.getElementById("oEntry").value || TODAY,
+      notes: ""
+    });
+  } else if (carId === "__add_car__") {
+    const plate = prompt("أدخل رقم لوحة السيارة الجديدة:");
+    if (!plate) return;
+    const make = prompt("نوع وموديل السيارة (مثال: كيا سبورتاج 2020):") || "سيارة";
+    carId = "v" + Date.now();
+    state.cars.push({
+      id: carId, customerId: custId, make, model: "", year: "", plate,
+      vin: "", color: "", fuel: "بنزين", odometer: 0, lastServiceDate: TODAY, notes: ""
+    });
+  }
+
+  const status = document.getElementById("oStatus").value;
+  const entryDate = document.getElementById("oEntry").value || TODAY;
+  let deliveryDate = document.getElementById("oDeliv").value;
+  if (status === "تم التسليم" && !deliveryDate) deliveryDate = TODAY;
+
+  const orderObj = {
+    id: orderId || ("o" + Date.now()),
+    entryDate,
+    deliveryDate,
+    customerId: custId,
+    carId,
+    odometer: Number(document.getElementById("oOdo").value || 0),
+    complaint: document.getElementById("oComplaint").value.trim(),
+    workDone: document.getElementById("oWork").value.trim(),
+    labor: Number(document.getElementById("oLabor").value || 0),
+    paid: Number(document.getElementById("oPaid").value || 0),
+    status,
+    parts: editingParts.filter(p => (p.name || "").trim() !== "")
+  };
+
+  // Update car odometer & last service date if delivered
+  const carObj = state.cars.find(v => v.id === carId);
+  if (carObj) {
+    if (orderObj.odometer > Number(carObj.odometer || 0)) carObj.odometer = orderObj.odometer;
+    if (status === "تم التسليم") carObj.lastServiceDate = deliveryDate || entryDate;
+  }
+
+  if (orderId) {
+    const idx = state.orders.findIndex(x => x.id === orderId);
+    if (idx > -1) state.orders[idx] = orderObj;
+  } else {
+    state.orders.unshift(orderObj);
+  }
+
+  saveState();
+  closeModal();
+  render();
+  showToast("تم حفظ أمر العمل بنجاح");
+}
+
+function deleteOrder(orderId) {
+  if (!confirm("هل أنت متأكد من حذف أمر العمل هذا؟")) return;
+  state.orders = state.orders.filter(o => o.id !== orderId);
+  saveState();
+  closeModal();
+  render();
+  showToast("تم حذف أمر العمل");
+}
+
+// --- EXCEL EXPORT & IMPORT (SheetJS) ---
+function exportExcel() {
+  if (typeof XLSX === "undefined") {
+    return showToast("مكتبة Excel قيد التحميل، تأكد من الاتصال أول مرة");
+  }
+  const wb = XLSX.utils.book_new();
+
+  // 1. الملخص
+  const totalOrders = state.orders.length;
+  const activeCount = state.orders.filter(o => o.status !== "تم التسليم").length;
+  const currentMonth = TODAY.slice(0, 7);
+  const monthRev = state.orders.filter(o => (o.entryDate||"").startsWith(currentMonth)).reduce((s,o) => s + calcOrder(o).total, 0);
+  const totalRev = state.orders.reduce((s,o) => s + calcOrder(o).total, 0);
+  const totalDue = state.orders.reduce((s,o) => s + calcOrder(o).due, 0);
+  const totalLabor = state.orders.reduce((s,o) => s + calcOrder(o).labor, 0);
+  const totalPartsProfit = state.orders.reduce((s,o) => s + calcOrder(o).partsProfit, 0);
+
+  const summaryRows = [
+    ["", "ملخص الورشة", ""],
+    ["", `آخر تحديث: ${TODAY}`, ""],
+    [],
+    ["", "عدد العملاء", state.customers.length],
+    ["", "عدد السيارات المسجلة", state.cars.length],
+    ["", "سيارات في الورشة حاليًا", activeCount],
+    ["", "إيرادات الشهر الحالي", monthRev],
+    ["", "إجمالي الإيرادات", totalRev],
+    ["", "مبالغ متبقية على العملاء", totalDue],
+    ["", "إجمالي أجرة اليد", totalLabor],
+    ["", "إجمالي ربحي من القطع", totalPartsProfit]
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), "الملخص");
+
+  // 2. العملاء
+  const custRows = [
+    ["سجل العملاء"],
+    ["اسم الزبون", "رقم الهاتف", "البريد الإلكتروني", "العنوان", "تنبيه", "عدد السيارات", "عدد الزيارات", "إجمالي الإنفاق", "المبلغ المتبقي عليه", "ملاحظات"]
+  ];
+  state.customers.forEach(c => {
+    const cOrders = state.orders.filter(o => o.customerId === c.id);
+    const spent = cOrders.reduce((s,o) => s + calcOrder(o).total, 0);
+    const due = cOrders.reduce((s,o) => s + calcOrder(o).due, 0);
+    const carsCount = state.cars.filter(v => v.customerId === c.id).length;
+    custRows.push([c.name, c.phone, c.email || "", c.address || "", "", carsCount, cOrders.length, spent, due, c.notes || ""]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(custRows), "العملاء");
+
+  // 3. السيارات
+  const carRows = [
+    ["سجل السيارات"],
+    ["اسم الزبون", "رقم الهاتف", "الشركة المصنعة", "الموديل", "سنة الصنع", "رقم اللوحة", "وصف السيارة", "رقم الشاصي (VIN)", "اللون", "نوع الوقود", "آخر قراءة للعداد (كم)", "تاريخ آخر صيانة", "موعد الصيانة القادمة", "حالة الصيانة", "ملاحظات"]
+  ];
+  state.cars.forEach(v => {
+    const cust = getCustomer(v.customerId);
+    const svc = getServiceStatus(v);
+    carRows.push([cust.name, cust.phone, v.make, v.model, v.year, v.plate, getCarDesc(v), v.vin || "", v.color || "", v.fuel || "", v.odometer, v.lastServiceDate, svc.nextDate, svc.status, v.notes || ""]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(carRows), "السيارات");
+
+  // 4. أوامر العمل
+  const orderRows = [
+    ["أوامر العمل والفواتير"],
+    ["تاريخ الدخول", "تاريخ التسليم", "اسم الزبون", "رقم اللوحة", "السيارة", "قراءة العداد (كم)", "الشكوى / العطل", "العمل المنجز", "عدد القطع", "قيمة القطع", "أجرة اليد", "الإجمالي", "المدفوع", "المتبقي", "الحالة"]
+  ];
+  state.orders.forEach(o => {
+    const cust = getCustomer(o.customerId);
+    const car = getCar(o.carId);
+    const c = calcOrder(o);
+    orderRows.push([o.entryDate, o.deliveryDate || "", cust.name, car.plate, getCarDesc(car), o.odometer, o.complaint, o.workDone, c.partsCount, c.partsSell, c.labor, c.total, c.paid, c.due, o.status]);
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(orderRows), "أوامر العمل");
+
+  // 5. مشتريات القطع
+  const partRows = [
+    ["القطع المشتراة لسيارات الزبائن"],
+    ["تاريخ الشراء", "اسم الزبون", "رقم اللوحة", "السيارة", "مرتبطة بأمر عمل تاريخ", "اسم القطعة", "الماركة / رقم القطعة", "المورد (المحل)", "الكمية", "سعر الشراء للقطعة", "سعر البيع للزبون", "إجمالي الشراء", "إجمالي البيع", "ربحي من القطعة", "ملاحظات"]
+  ];
+  state.orders.forEach(o => {
+    const cust = getCustomer(o.customerId);
+    const car = getCar(o.carId);
+    (o.parts || []).forEach(p => {
+      const qty = Number(p.qty || 1);
+      const buyT = qty * Number(p.buyPrice || 0);
+      const sellT = qty * Number(p.sellPrice || 0);
+      partRows.push([o.entryDate, cust.name, car.plate, getCarDesc(car), o.entryDate, p.name, p.brand || "", p.supplier || "", qty, p.buyPrice, p.sellPrice, buyT, sellT, sellT - buyT, ""]);
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(partRows), "مشتريات القطع");
+
+  // 6. الإعدادات
+  const setRows = [
+    ["", "الإعدادات"],
+    [],
+    ["", "الفترة بين كل صيانة دورية (بالأيام)", state.settings.serviceIntervalDays]
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(setRows), "الإعدادات");
+
+  XLSX.writeFile(wb, `ادارة_ورشة_${state.settings.workshopName.replace(/\s+/g,'_')}_${TODAY}.xlsx`);
+  showToast("تم تصدير ملف Excel بنجاح");
+}
+
+function handleExcelImport(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const newCustomers = [];
+      const newCars = [];
+      const newOrders = [];
+
+      // Parse العملاء
+      if (wb.Sheets["العملاء"]) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets["العملاء"], { header: 1 });
+        const headerIdx = rows.findIndex(r => r && r[0] === "اسم الزبون");
+        if (headerIdx > -1) {
+          rows.slice(headerIdx + 1).forEach((r, i) => {
+            if (r && r[0]) {
+              newCustomers.push({
+                id: "c_imp_" + i,
+                name: String(r[0]).trim(),
+                phone: r[1] ? String(r[1]).trim() : "",
+                email: r[2] ? String(r[2]).trim() : "",
+                address: r[3] ? String(r[3]).trim() : "",
+                notes: r[9] ? String(r[9]).trim() : ""
+              });
+            }
+          });
+        }
+      }
+
+      // Parse السيارات
+      if (wb.Sheets["السيارات"]) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets["السيارات"], { header: 1 });
+        const headerIdx = rows.findIndex(r => r && r[0] === "اسم الزبون");
+        if (headerIdx > -1) {
+          rows.slice(headerIdx + 1).forEach((r, i) => {
+            if (r && r[0]) {
+              const cust = newCustomers.find(c => c.name === String(r[0]).trim());
+              newCars.push({
+                id: "v_imp_" + i,
+                customerId: cust ? cust.id : (newCustomers[0]?.id || ""),
+                make: r[2] || "",
+                model: r[3] || "",
+                year: r[4] || "",
+                plate: r[5] ? String(r[5]).trim() : "",
+                vin: r[7] || "",
+                color: r[8] || "",
+                fuel: r[9] || "بنزين",
+                odometer: Number(r[10] || 0),
+                lastServiceDate: r[11] ? String(r[11]).slice(0, 10) : TODAY,
+                notes: r[14] || ""
+              });
+            }
+          });
+        }
+      }
+
+      // Parse أوامر العمل
+      if (wb.Sheets["أوامر العمل"]) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets["أوامر العمل"], { header: 1 });
+        const headerIdx = rows.findIndex(r => r && r[0] === "تاريخ الدخول");
+        if (headerIdx > -1) {
+          rows.slice(headerIdx + 1).forEach((r, i) => {
+            if (r && r[2]) {
+              const cust = newCustomers.find(c => c.name === String(r[2]).trim());
+              const car = newCars.find(v => (r[3] && v.plate === String(r[3]).trim()) || (cust && v.customerId === cust.id));
+              newOrders.push({
+                id: "o_imp_" + i,
+                entryDate: r[0] ? String(r[0]).slice(0, 10) : TODAY,
+                deliveryDate: r[1] ? String(r[1]).slice(0, 10) : "",
+                customerId: cust ? cust.id : "",
+                carId: car ? car.id : "",
+                odometer: Number(r[5] || 0),
+                complaint: r[6] || "",
+                workDone: r[7] || "",
+                labor: Number(r[10] || 0),
+                paid: Number(r[12] || 0),
+                status: r[14] || "قيد العمل",
+                parts: []
+              });
+            }
+          });
+        }
+      }
+
+      // Parse مشتريات القطع
+      if (wb.Sheets["مشتريات القطع"]) {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets["مشتريات القطع"], { header: 1 });
+        const headerIdx = rows.findIndex(r => r && r[0] === "تاريخ الشراء");
+        if (headerIdx > -1) {
+          rows.slice(headerIdx + 1).forEach(r => {
+            if (r && r[1] && r[5]) {
+              const cust = newCustomers.find(c => c.name === String(r[1]).trim());
+              const dateKey = r[4] ? String(r[4]).slice(0, 10) : (r[0] ? String(r[0]).slice(0, 10) : "");
+              const ord = newOrders.find(o => cust && o.customerId === cust.id && o.entryDate === dateKey) || newOrders.find(o => cust && o.customerId === cust.id);
+              if (ord) {
+                ord.parts.push({
+                  name: String(r[5]),
+                  brand: r[6] || "",
+                  supplier: r[7] || "",
+                  qty: Number(r[8] || 1),
+                  buyPrice: Number(r[9] || 0),
+                  sellPrice: Number(r[10] || 0)
+                });
+              }
+            }
+          });
+        }
+      }
+
+      if (newCustomers.length > 0) {
+        state.customers = newCustomers;
+        state.cars = newCars;
+        state.orders = newOrders;
+        saveState();
+        render();
+        showToast("تم استيراد بيانات Excel بنجاح!");
+      } else {
+        showToast("لم يتم العثور على بيانات صالحة في الملف");
+      }
+    } catch (err) {
+      showToast("حدث خطأ أثناء قراءة ملف Excel");
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  event.target.value = "";
+}
+
+// Initial Render
+render();
+</script>
+</body>
+</html>
