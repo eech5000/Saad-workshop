@@ -165,6 +165,7 @@
 
     .amount-due { color: var(--red); font-weight: 800; font-size: 0.85rem; }
     .amount-ok { color: var(--green); font-weight: 700; font-size: 0.85rem; }
+    .amount-partial { color: var(--amber); font-weight: 800; font-size: 0.85rem; }
 
     .search-box { position: relative; margin-bottom: 12px; }
     .search-box input {
@@ -432,7 +433,7 @@
     </button>
   </nav>
 
-  <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) closeModal()">
+  <div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this) handleModalBackdropClose()">
     <div class="modal-sheet" id="modalContent"></div>
   </div>
 
@@ -441,6 +442,7 @@
 <script>
 const STORAGE_KEY = "saad_workshop_pwa_v1";
 const BACKUP_META_KEY = "saad_workshop_last_excel_export";
+const SNAPSHOT_KEY = "saad_workshop_safety_snapshot_v1";
 
 function getTodayISO() {
   return new Date().toISOString().slice(0, 10);
@@ -459,6 +461,8 @@ const DEFAULT_DATA = {
   settings: {
     workshopName: "ورشة سعد ابو زهير",
     serviceIntervalDays: 180,
+    serviceIntervalKm: 5000,
+    exportPrefix: "",
     currency: ""
   },
   customers: [
@@ -468,16 +472,16 @@ const DEFAULT_DATA = {
     { id: "c4", name: "محمود ناظم", phone: "0955112233", email: "", address: "حلب", notes: "" }
   ],
   cars: [
-    { id: "v1", customerId: "c1", make: "تويوتا", model: "كامري", year: 2018, plate: "123456 دمشق", vin: "4T1BF1FK5JU000001", color: "أبيض", fuel: "بنزين", odometer: 145000, lastServiceDate: "2026-05-25", notes: "" },
-    { id: "v2", customerId: "c1", make: "هيونداي", model: "أكسنت", year: 2015, plate: "654321 دمشق", vin: "KMHCT4AE5FU000002", color: "فضي", fuel: "بنزين", odometer: 210500, lastServiceDate: "2026-11-01", notes: "" },
-    { id: "v3", customerId: "c2", make: "كيا", model: "سبورتاج", year: 2020, plate: "778899 ريف دمشق", vin: "KNDPM3AC5L7000003", color: "أسود", fuel: "ديزل", odometer: 98000, lastServiceDate: "2026-06-24", notes: "" },
-    { id: "v4", customerId: "c3", make: "نيسان", model: "صني", year: 2017, plate: "112233 دمشق", vin: "3N1AB7AP5HY000004", color: "أحمر", fuel: "بنزين", odometer: 176300, lastServiceDate: "2026-12-01", notes: "" },
-    { id: "v5", customerId: "c4", make: "سيارة", model: "", year: 2008, plate: "456789", vin: "", color: "", fuel: "بنزين", odometer: 190000, lastServiceDate: "2026-12-11", notes: "" }
+    { id: "v1", customerId: "c1", make: "تويوتا", model: "كامري", year: 2018, plate: "123456 دمشق", vin: "4T1BF1FK5JU000001", color: "أبيض", fuel: "بنزين", odometer: 145000, lastServiceOdo: 140000, lastServiceDate: "2026-05-25", notes: "" },
+    { id: "v2", customerId: "c1", make: "هيونداي", model: "أكسنت", year: 2015, plate: "654321 دمشق", vin: "KMHCT4AE5FU000002", color: "فضي", fuel: "بنزين", odometer: 210500, lastServiceOdo: 210000, lastServiceDate: "2026-11-01", notes: "" },
+    { id: "v3", customerId: "c2", make: "كيا", model: "سبورتاج", year: 2020, plate: "778899 ريف دمشق", vin: "KNDPM3AC5L7000003", color: "أسود", fuel: "ديزل", odometer: 98000, lastServiceOdo: 93000, lastServiceDate: "2026-06-24", notes: "" },
+    { id: "v4", customerId: "c3", make: "نيسان", model: "صني", year: 2017, plate: "112233 دمشق", vin: "3N1AB7AP5HY000004", color: "أحمر", fuel: "بنزين", odometer: 176300, lastServiceOdo: 176300, lastServiceDate: "2026-12-01", notes: "" },
+    { id: "v5", customerId: "c4", make: "سيارة", model: "", year: 2008, plate: "456789", vin: "", color: "", fuel: "بنزين", odometer: 190000, lastServiceOdo: 185000, lastServiceDate: "2026-12-11", notes: "" }
   ],
   orders: [
     {
       id: "o1", entryDate: "2026-05-25", deliveryDate: "2026-05-26", customerId: "c1", carId: "v1", odometer: 140000,
-      complaint: "صيانة دورية", workDone: "تغيير زيت وفلاتر", labor: 20, paid: 65, status: "تم التسليم",
+      complaint: "صيانة دورية", workDone: "تغيير زيت وفلاتر", techNotes: "", labor: 20, paid: 65, status: "تم التسليم",
       parts: [
         { name: "زيت محرك 5W-30 (4 لتر)", brand: "Mobil", supplier: "مؤسسة النور", qty: 1, buyPrice: 18, sellPrice: 25 },
         { name: "فلتر زيت", brand: "Bosch", supplier: "مؤسسة النور", qty: 1, buyPrice: 4, sellPrice: 7 },
@@ -486,26 +490,26 @@ const DEFAULT_DATA = {
     },
     {
       id: "o2", entryDate: "2026-11-01", deliveryDate: "2026-11-03", customerId: "c1", carId: "v2", odometer: 210000,
-      complaint: "صوت عند الفرملة", workDone: "تغيير فحمات أمامية وخرط الديسكات", labor: 30, paid: 65, status: "تم التسليم",
+      complaint: "صوت عند الفرملة", workDone: "تغيير فحمات أمامية وخرط الديسكات", techNotes: "", labor: 30, paid: 65, status: "تم التسليم",
       parts: [
         { name: "فحمات فرامل أمامية", brand: "Brembo", supplier: "قطع الشام", qty: 1, buyPrice: 22, sellPrice: 35 }
       ]
     },
     {
       id: "o3", entryDate: "2026-12-01", deliveryDate: "2026-12-01", customerId: "c3", carId: "v4", odometer: 176300,
-      complaint: "لمبة المحرك مضاءة - كود P0420", workDone: "فحص الكتلايزر والحساسات", labor: 25, paid: 40, status: "تم التسليم",
+      complaint: "لمبة المحرك مضاءة - كود P0420", workDone: "فحص الكتلايزر والحساسات", techNotes: "", labor: 25, paid: 40, status: "تم التسليم",
       parts: [
         { name: "حساس أكسجين", brand: "Denso", supplier: "قطع الشام", qty: 1, buyPrice: 42, sellPrice: 60 }
       ]
     },
     {
       id: "o4", entryDate: "2026-12-10", deliveryDate: "", customerId: "c2", carId: "v3", odometer: 98000,
-      complaint: "ضعف في التكييف", workDone: "", labor: 0, paid: 0, status: "قيد العمل",
+      complaint: "ضعف في التكييف", workDone: "", techNotes: "", labor: 0, paid: 0, status: "قيد العمل",
       parts: []
     },
     {
       id: "o5", entryDate: "2026-12-11", deliveryDate: "", customerId: "c4", carId: "v5", odometer: 190000,
-      complaint: "محريك مكربج", workDone: "توضيب وفحص المحرك", labor: 400, paid: 0, status: "قيد العمل",
+      complaint: "محريك مكربج", workDone: "توضيب وفحص المحرك", techNotes: "", labor: 400, paid: 0, status: "قيد العمل",
       parts: [
         { name: "طقم إصلاح محرك", brand: "OEM", supplier: "مؤسسة النور", qty: 1, buyPrice: 450, sellPrice: 600 }
       ]
@@ -520,6 +524,8 @@ let state = loadState();
 let currentTab = "home";
 let orderFilter = "all";
 let searchTerm = "";
+let activeModalType = null;
+let orderFormDirty = false;
 
 function loadState() {
   try {
@@ -546,6 +552,47 @@ function saveState() {
   } catch (e) {
     showToast("تنبيه: ذاكرة المتصفح ممتلئة، صدّر Excel فوراً");
   }
+}
+
+function saveSafetySnapshot(reason = "") {
+  try {
+    const payload = {
+      savedAt: new Date().toISOString(),
+      reason,
+      data: state
+    };
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(payload));
+  } catch (e) {
+    console.warn("Could not save snapshot:", e);
+  }
+}
+
+function getSafetySnapshot() {
+  try {
+    const raw = localStorage.getItem(SNAPSHOT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function restoreSafetySnapshot() {
+  const snap = getSafetySnapshot();
+  if (!snap || !snap.data) {
+    return showToast("لا توجد لقطة احتياطية محفوظة للاسترجاع");
+  }
+  const timeStr = (snap.savedAt || "").replace("T", " ").slice(0, 16);
+  if (!confirm(`استرجاع اللقطة الاحتياطية المحفوظة (${snap.reason || "قبل التعديل"} - ${timeStr})؟\nسيتم استبدال البيانات الحالية بها.`)) return;
+  state = {
+    settings: { ...DEFAULT_DATA.settings, ...(snap.data.settings || {}) },
+    customers: Array.isArray(snap.data.customers) ? snap.data.customers : [],
+    cars: Array.isArray(snap.data.cars) ? snap.data.cars : [],
+    orders: Array.isArray(snap.data.orders) ? snap.data.orders : [],
+    expenses: Array.isArray(snap.data.expenses) ? snap.data.expenses : []
+  };
+  saveState();
+  render();
+  showToast("تم استرجاع اللقطة الاحتياطية بنجاح");
 }
 
 function showToast(msg) {
@@ -605,21 +652,72 @@ function calcOrder(o) {
   const total = partsSell + labor;
   const paid = Number(o.paid || 0);
   const due = Math.max(0, total - paid);
-  return { partsCount: (o.parts || []).length, partsSell, partsBuy, partsProfit, labor, total, paid, due };
+  let paymentStatus = "غير مدفوع";
+  if (total <= 0 || due === 0) paymentStatus = "مدفوع بالكامل";
+  else if (paid > 0) paymentStatus = "دفعة جزئية";
+  return { partsCount: (o.parts || []).length, partsSell, partsBuy, partsProfit, labor, total, paid, due, paymentStatus };
 }
 
 function getServiceStatus(car) {
-  if (!car.lastServiceDate) return { status: "جيدة", daysDiff: 999, nextDate: "" };
-  const last = new Date(car.lastServiceDate + "T00:00:00");
-  if (isNaN(last.getTime())) return { status: "جيدة", daysDiff: 999, nextDate: "" };
-  const interval = Number(state.settings.serviceIntervalDays || 180);
-  const next = new Date(last.getTime() + interval * 86400000);
-  const now = new Date(getTodayISO() + "T00:00:00");
-  const diffDays = Math.round((next - now) / 86400000);
-  const nextDate = next.toISOString().slice(0, 10);
-  if (diffDays < 0) return { status: "متأخرة", daysDiff: Math.abs(diffDays), nextDate };
-  if (diffDays <= 30) return { status: "قريبة", daysDiff: diffDays, nextDate };
-  return { status: "جيدة", daysDiff: diffDays, nextDate };
+  const intervalDays = Number(state.settings.serviceIntervalDays || 180);
+  const intervalKm = Number(state.settings.serviceIntervalKm || 5000);
+
+  let daysDiff = null;
+  let nextDate = "";
+  let dateDueStatus = "جيدة";
+
+  if (car.lastServiceDate) {
+    const last = new Date(car.lastServiceDate + "T00:00:00");
+    if (!isNaN(last.getTime())) {
+      const next = new Date(last.getTime() + intervalDays * 86400000);
+      const now = new Date(getTodayISO() + "T00:00:00");
+      const diff = Math.round((next - now) / 86400000);
+      nextDate = next.toISOString().slice(0, 10);
+      if (diff < 0) {
+        daysDiff = Math.abs(diff);
+        dateDueStatus = "متأخرة";
+      } else if (diff <= 30) {
+        daysDiff = diff;
+        dateDueStatus = "قريبة";
+      }
+    }
+  }
+
+  let kmOverdue = 0;
+  let kmRemaining = null;
+  let kmDueStatus = "جيدة";
+  const currentOdo = Number(car.odometer || 0);
+  const baseOdo = Number(car.lastServiceOdo || 0);
+  if (intervalKm > 0 && currentOdo > 0 && baseOdo > 0) {
+    const nextOdo = baseOdo + intervalKm;
+    const rem = nextOdo - currentOdo;
+    if (rem < 0) {
+      kmOverdue = Math.abs(rem);
+      kmDueStatus = "متأخرة";
+    } else if (rem <= 500) {
+      kmRemaining = rem;
+      kmDueStatus = "قريبة";
+    }
+  }
+
+  let status = "جيدة";
+  if (dateDueStatus === "متأخرة" || kmDueStatus === "متأخرة") status = "متأخرة";
+  else if (dateDueStatus === "قريبة" || kmDueStatus === "قريبة") status = "قريبة";
+
+  const reasons = [];
+  if (dateDueStatus === "متأخرة" && daysDiff !== null) reasons.push(`متأخرة ${daysDiff} يومًا`);
+  else if (dateDueStatus === "قريبة" && daysDiff !== null) reasons.push(`بعد ${daysDiff} يومًا`);
+  if (kmDueStatus === "متأخرة" && kmOverdue > 0) reasons.push(`تجاوز العداد ${fmtNum(kmOverdue)} كم`);
+  else if (kmDueStatus === "قريبة" && kmRemaining !== null) reasons.push(`باقي ${fmtNum(kmRemaining)} كم`);
+
+  return {
+    status,
+    daysDiff: daysDiff ?? 999,
+    nextDate,
+    kmOverdue,
+    kmRemaining,
+    reasonText: reasons.join(" • ")
+  };
 }
 
 function switchTab(tab) {
@@ -731,7 +829,7 @@ function renderHome() {
           </div>
           <div class="card-info">
             <div class="card-title">${esc(customer.name)}</div>
-            <div class="card-sub">${esc(getCarDesc(car))} • ${svc.status === 'متأخرة' ? `متأخرة ${svc.daysDiff} يومًا` : `بعد ${svc.daysDiff} يومًا`}</div>
+            <div class="card-sub">${esc(getCarDesc(car))} • ${esc(svc.reasonText || '')}</div>
           </div>
         </div>
         <div class="card-left">
@@ -770,7 +868,7 @@ function renderOrders() {
     list = list.filter(o => {
       const cust = getCustomer(o.customerId);
       const car = getCar(o.carId);
-      return cust.name.toLowerCase().includes(q) || (cust.phone || "").includes(q) || (car.plate || "").toLowerCase().includes(q) || (o.complaint || "").toLowerCase().includes(q);
+      return cust.name.toLowerCase().includes(q) || (cust.phone || "").includes(q) || (car.plate || "").toLowerCase().includes(q) || (o.complaint || "").toLowerCase().includes(q) || (o.techNotes || "").toLowerCase().includes(q);
     });
   }
 
@@ -790,6 +888,8 @@ function renderOrders() {
       const cust = getCustomer(o.customerId);
       const car = getCar(o.carId);
       const calc = calcOrder(o);
+      const payClass = calc.due > 0 ? (calc.paid > 0 ? 'amount-partial' : 'amount-due') : 'amount-ok';
+      const payLabel = calc.due > 0 ? `متبقي ${fmtNum(calc.due)}` : calc.paymentStatus;
       return `
         <div class="card" onclick="openOrderModal('${esc(o.id)}')">
           <div class="card-right">
@@ -804,7 +904,7 @@ function renderOrders() {
           </div>
           <div class="card-left">
             <span class="badge ${o.status==='تم التسليم'?'badge-done':'badge-working'}">${esc(o.status)}</span>
-            ${calc.due > 0 ? `<span class="amount-due">متبقي ${fmtNum(calc.due)}</span>` : `<span class="amount-ok">مدفوع</span>`}
+            <span class="${payClass}">${payLabel}</span>
           </div>
         </div>
       `;
@@ -884,7 +984,7 @@ function renderCars() {
             <div class="card-info">
               <div class="card-title">${esc(getCarDesc(v) || 'سيارة')} <span style="color:var(--navy);font-size:0.85rem">(${esc(v.plate || 'بدون لوحة')})</span></div>
               <div class="card-sub">المالك: <b>${esc(cust.name)}</b> • العداد: ${fmtNum(v.odometer)} كم</div>
-              <div class="card-sub">آخر صيانة: ${fmtDateDisplay(v.lastServiceDate) || '—'}</div>
+              <div class="card-sub">آخر صيانة: ${fmtDateDisplay(v.lastServiceDate) || '—'}${svc.reasonText ? ' • ' + esc(svc.reasonText) : ''}</div>
             </div>
           </div>
           <div class="card-left">
@@ -899,6 +999,10 @@ function renderCars() {
 function renderMore() {
   const lastExport = localStorage.getItem(BACKUP_META_KEY);
   const backupInfo = lastExport ? `آخر تصدير Excel: ${fmtDateDisplay(lastExport)}` : "لم يتم تصدير نسخة Excel بعد";
+  const snap = getSafetySnapshot();
+  const snapInfo = snap
+    ? `متاحة (${esc(snap.reason || 'لقطة أمان')} - ${esc((snap.savedAt || '').replace('T', ' ').slice(0, 16))})`
+    : "لا توجد لقطة محفوظة بعد";
 
   return `
     <div class="section-title">التقارير والمحاسبة</div>
@@ -949,13 +1053,26 @@ function renderMore() {
         </div>
         <div class="card-info">
           <div class="card-title">استيراد بيانات من ملف Excel</div>
-          <div class="card-sub">تحديث التطبيق من ملف إكسل الورشة</div>
+          <div class="card-sub">تحديث التطبيق من ملف إكسل الورشة (مع حفظ لقطة أمان تلقائية)</div>
         </div>
       </div>
       <span>←</span>
     </div>
 
     <div class="section-title">إدارة البيانات والتنظيف</div>
+    <div class="card" onclick="restoreSafetySnapshot()">
+      <div class="card-right">
+        <div class="card-icon blue">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </div>
+        <div class="card-info">
+          <div class="card-title">استرجاع آخر لقطة احتياطية</div>
+          <div class="card-sub">${snapInfo}</div>
+        </div>
+      </div>
+      <span>←</span>
+    </div>
+
     <div class="card" onclick="resetAllDataForCleanStart()" style="border-color:#FECACA">
       <div class="card-right">
         <div class="card-icon red">
@@ -975,9 +1092,19 @@ function renderMore() {
         <label>اسم الورشة</label>
         <input type="text" value="${esc(state.settings.workshopName)}" onchange="state.settings.workshopName=this.value;saveState();render();showToast('تم حفظ الاسم')" />
       </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>فترة الصيانة (بالأيام)</label>
+          <input type="number" value="${esc(state.settings.serviceIntervalDays)}" onchange="state.settings.serviceIntervalDays=Number(this.value)||180;saveState();showToast('تم تحديث فترة الأيام')" />
+        </div>
+        <div class="form-group">
+          <label>فترة الصيانة (بالكيلومتر)</label>
+          <input type="number" value="${esc(state.settings.serviceIntervalKm)}" onchange="state.settings.serviceIntervalKm=Number(this.value)||5000;saveState();showToast('تم تحديث فترة الكيلومتر')" />
+        </div>
+      </div>
       <div class="form-group" style="margin-bottom:0">
-        <label>الفترة بين كل صيانة دورية (بالأيام)</label>
-        <input type="number" value="${esc(state.settings.serviceIntervalDays)}" onchange="state.settings.serviceIntervalDays=Number(this.value)||180;saveState();showToast('تم تحديث فترة الصيانة')" />
+        <label>بادئة اسم ملف Excel المصدّر (مثال: نسخ_الورشة أو سعد_إكسل)</label>
+        <input type="text" value="${esc(state.settings.exportPrefix || '')}" placeholder="اختياري — يظهر في بداية اسم الملف" onchange="state.settings.exportPrefix=this.value.trim();saveState();showToast('تم حفظ بادئة اسم الملف')" />
       </div>
     </div>
   `;
@@ -990,23 +1117,38 @@ function resetAllDataForCleanStart() {
   }
   const msg1 = `تنبيه: سيتم حذف جميع الزبائن (${state.customers.length}) والسيارات (${state.cars.length}) وأوامر العمل (${state.orders.length}) والمصاريف (${state.expenses.length}) ليصبح التطبيق نظيفاً.\n\nهل تريد المتابعة؟`;
   if (!confirm(msg1)) return;
-  if (!confirm("تأكيد أخير: لا يمكن التراجع عن التصفير إلا إذا كنت قد صدّرت ملف Excel. هل أنت متأكد؟")) return;
+  if (!confirm("تأكيد أخير: سيتم حفظ لقطة أمان محلية قبل التصفير. هل أنت متأكد من التصفير الآن؟")) return;
 
+  saveSafetySnapshot("قبل تصفير البيانات");
   state.customers = [];
   state.cars = [];
   state.orders = [];
   state.expenses = [];
   saveState();
   switchTab("home");
-  showToast("تم تصفير البيانات بنجاح — التطبيق جاهز للبدء");
+  showToast("تم تصفير البيانات بنجاح وحفظ لقطة أمان");
 }
 
-function openModal(html) {
+function openModal(html, modalType = null) {
+  activeModalType = modalType;
+  if (modalType !== "order") orderFormDirty = false;
   document.getElementById("modalContent").innerHTML = html;
   document.getElementById("modalOverlay").classList.add("open");
 }
 
-function closeModal() {
+function handleModalBackdropClose() {
+  if (activeModalType === "order" && orderFormDirty) {
+    if (!confirm("يوجد تعديلات أو قطع غير محفوظة في أمر العمل. هل تريد الإغلاق دون حفظ؟")) return;
+  }
+  closeModal();
+}
+
+function closeModal(force = false) {
+  if (!force && activeModalType === "order" && orderFormDirty) {
+    if (!confirm("يوجد تعديلات أو قطع غير محفوظة في أمر العمل. هل تريد الإغلاق دون حفظ؟")) return;
+  }
+  activeModalType = null;
+  orderFormDirty = false;
   document.getElementById("modalOverlay").classList.remove("open");
 }
 
@@ -1042,7 +1184,7 @@ function runGlobalSearch(q) {
   let html = "";
   matchedCustomers.forEach(c => {
     html += `
-      <div class="card" onclick="closeModal();openCustomerStatement('${esc(c.id)}')">
+      <div class="card" onclick="closeModal(true);openCustomerStatement('${esc(c.id)}')">
         <div class="card-info">
           <div class="card-title">زبون: ${esc(c.name)}</div>
           <div class="card-sub">${esc(c.phone || '')}</div>
@@ -1053,7 +1195,7 @@ function runGlobalSearch(q) {
   matchedCars.forEach(v => {
     const cust = getCustomer(v.customerId);
     html += `
-      <div class="card" onclick="closeModal();openCustomerStatement('${esc(cust.id)}')">
+      <div class="card" onclick="closeModal(true);openCustomerStatement('${esc(cust.id)}')">
         <div class="card-info">
           <div class="card-title">سيارة: ${esc(getCarDesc(v))} (${esc(v.plate)})</div>
           <div class="card-sub">المالك: ${esc(cust.name)} • ${esc(cust.phone || '')}</div>
@@ -1136,6 +1278,7 @@ function openCustomerStatement(customerId) {
             <span class="badge ${o.status==='تم التسليم'?'badge-done':'badge-working'}">${esc(o.status)}</span>
           </div>
           <div style="font-size:0.82rem;color:var(--muted);margin-bottom:6px">${esc(o.complaint || '')} ${o.workDone ? '— ' + esc(o.workDone) : ''}</div>
+          ${o.techNotes ? `<div style="font-size:0.78rem;color:var(--navy);margin-bottom:6px">ملاحظات فنية: ${esc(o.techNotes)}</div>` : ''}
           ${(o.parts && o.parts.length) ? `
             <div style="font-size:0.78rem;background:var(--bg);padding:6px 8px;border-radius:8px;margin-bottom:6px">
               القطع: ${o.parts.map(p => `${esc(p.name)} (${fmtNum(Number(p.qty || 1) * Number(p.sellPrice || 0))})`).join("، ")}
@@ -1176,11 +1319,12 @@ function deleteCustomer(customerId) {
 
   if (!confirm(message)) return;
 
+  saveSafetySnapshot(`قبل حذف الزبون ${cust.name}`);
   state.customers = state.customers.filter(c => c.id !== customerId);
   state.cars = state.cars.filter(v => v.customerId !== customerId);
   state.orders = state.orders.filter(o => o.customerId !== customerId);
   saveState();
-  closeModal();
+  closeModal(true);
   render();
   showToast(`تم حذف الزبون "${cust.name}" وسجلاته`);
 }
@@ -1378,14 +1522,14 @@ function saveCustomer(id) {
     state.customers.push({ id: "c" + Date.now(), email: "", ...data });
   }
   saveState();
-  closeModal();
+  closeModal(true);
   render();
   showToast("تم حفظ الزبون بنجاح");
 }
 
 function openCarModal(id = null) {
   const today = getTodayISO();
-  const v = id ? getCar(id) : { customerId: state.customers[0]?.id || "", make: "", model: "", year: "", plate: "", vin: "", color: "", fuel: "بنزين", odometer: 0, lastServiceDate: today, notes: "" };
+  const v = id ? getCar(id) : { customerId: state.customers[0]?.id || "", make: "", model: "", year: "", plate: "", vin: "", color: "", fuel: "بنزين", odometer: 0, lastServiceOdo: 0, lastServiceDate: today, notes: "" };
   openModal(`
     <div class="modal-header">
       <div class="modal-title">${id ? 'تعديل بيانات السيارة' : 'إضافة سيارة جديدة'}</div>
@@ -1406,9 +1550,10 @@ function openCarModal(id = null) {
       <div class="form-group"><label>رقم اللوحة *</label><input id="vPlate" value="${esc(v.plate)}" placeholder="123456 حلب" /></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>قراءة العداد (كم)</label><input id="vOdo" type="number" value="${esc(v.odometer)}" /></div>
-      <div class="form-group"><label>تاريخ آخر صيانة</label><input id="vLastSvc" type="date" value="${esc(v.lastServiceDate || today)}" /></div>
+      <div class="form-group"><label>قراءة العداد الحالية (كم)</label><input id="vOdo" type="number" value="${esc(v.odometer)}" /></div>
+      <div class="form-group"><label>عداد آخر صيانة (كم)</label><input id="vLastOdo" type="number" value="${esc(v.lastServiceOdo || v.odometer || 0)}" /></div>
     </div>
+    <div class="form-group"><label>تاريخ آخر صيانة</label><input id="vLastSvc" type="date" value="${esc(v.lastServiceDate || today)}" /></div>
     <div class="form-group"><label>رقم الشاصي (VIN)</label><input id="vVin" value="${esc(v.vin || '')}" /></div>
     <div style="display:flex;gap:8px">
       <button class="btn-primary" style="margin-bottom:0;flex:1" onclick="saveCar('${esc(id || '')}')">حفظ السيارة</button>
@@ -1432,10 +1577,11 @@ function deleteCar(carId) {
     : `هل تريد حذف السيارة "${getCarDesc(car)} (${car.plate})" نهائياً؟`;
 
   if (!confirm(msg)) return;
+  saveSafetySnapshot(`قبل حذف السيارة ${car.plate || carId}`);
   state.cars = state.cars.filter(v => v.id !== carId);
   state.orders = state.orders.filter(o => o.carId !== carId);
   saveState();
-  closeModal();
+  closeModal(true);
   render();
   showToast("تم حذف السيارة");
 }
@@ -1443,13 +1589,16 @@ function deleteCar(carId) {
 function saveCar(id) {
   const customerId = document.getElementById("vCust").value;
   if (!customerId) return showToast("يرجى إضافة زبون أولاً");
+  const odoVal = Number(document.getElementById("vOdo").value || 0);
+  const lastOdoVal = Number(document.getElementById("vLastOdo").value || odoVal || 0);
   const data = {
     customerId,
     make: document.getElementById("vMake").value.trim(),
     model: document.getElementById("vModel").value.trim(),
     year: document.getElementById("vYear").value.trim(),
     plate: document.getElementById("vPlate").value.trim(),
-    odometer: Number(document.getElementById("vOdo").value || 0),
+    odometer: odoVal,
+    lastServiceOdo: lastOdoVal,
     lastServiceDate: document.getElementById("vLastSvc").value,
     vin: document.getElementById("vVin").value.trim()
   };
@@ -1460,7 +1609,7 @@ function saveCar(id) {
     state.cars.push({ id: "v" + Date.now(), color: "", fuel: "بنزين", notes: "", ...data });
   }
   saveState();
-  closeModal();
+  closeModal(true);
   render();
   showToast("تم حفظ بيانات السيارة");
 }
@@ -1478,6 +1627,7 @@ function openOrderModal(orderId = null, preCustomerId = null) {
     odometer: "",
     complaint: "",
     workDone: "",
+    techNotes: "",
     labor: 0,
     paid: 0,
     status: "قيد العمل",
@@ -1494,33 +1644,33 @@ function openOrderModal(orderId = null, preCustomerId = null) {
     <div class="form-row">
       <div class="form-group">
         <label>الزبون *</label>
-        <select id="oCust" onchange="updateOrderCarSelect(this.value)">
+        <select id="oCust" onchange="orderFormDirty=true;updateOrderCarSelect(this.value)">
           <option value="__new__" ${o.customerId==='__new__'?'selected':''}>+ زبون جديد سريع...</option>
           ${state.customers.map(c => `<option value="${esc(c.id)}" ${c.id===o.customerId?'selected':''}>${esc(c.name)}</option>`).join("")}
         </select>
       </div>
       <div class="form-group">
         <label>السيارة *</label>
-        <select id="oCar"></select>
+        <select id="oCar" onchange="orderFormDirty=true"></select>
       </div>
     </div>
 
     <div id="quickNewBox" style="display:none;background:var(--bg);padding:10px;border-radius:10px;margin-bottom:12px">
       <div style="font-size:0.8rem;font-weight:800;color:var(--navy);margin-bottom:6px">بيانات الزبون والسيارة الجديدة</div>
       <div class="form-row">
-        <input id="qCustName" placeholder="اسم الزبون *" />
-        <input id="qCustPhone" placeholder="رقم الهاتف" />
+        <input id="qCustName" placeholder="اسم الزبون *" oninput="orderFormDirty=true" />
+        <input id="qCustPhone" placeholder="رقم الهاتف" oninput="orderFormDirty=true" />
       </div>
       <div class="form-row" style="margin-top:8px">
-        <input id="qCarMake" placeholder="نوع السيارة (مثال: أودي A8)" />
-        <input id="qCarPlate" placeholder="رقم اللوحة" />
+        <input id="qCarMake" placeholder="نوع السيارة (مثال: أودي A8)" oninput="orderFormDirty=true" />
+        <input id="qCarPlate" placeholder="رقم اللوحة" oninput="orderFormDirty=true" />
       </div>
     </div>
 
     <div class="form-row">
-      <div class="form-group"><label>تاريخ الدخول</label><input type="date" id="oEntry" value="${esc(o.entryDate)}" /></div>
+      <div class="form-group"><label>تاريخ الدخول</label><input type="date" id="oEntry" value="${esc(o.entryDate)}" onchange="orderFormDirty=true" /></div>
       <div class="form-group"><label>الحالة</label>
-        <select id="oStatus">
+        <select id="oStatus" onchange="orderFormDirty=true">
           <option value="قيد العمل" ${o.status==='قيد العمل'?'selected':''}>قيد العمل</option>
           <option value="بانتظار قطع" ${o.status==='بانتظار قطع'?'selected':''}>بانتظار قطع</option>
           <option value="تم التسليم" ${o.status==='تم التسليم'?'selected':''}>تم التسليم</option>
@@ -1529,12 +1679,13 @@ function openOrderModal(orderId = null, preCustomerId = null) {
     </div>
 
     <div class="form-row">
-      <div class="form-group"><label>قراءة العداد (كم)</label><input type="number" id="oOdo" value="${esc(o.odometer || '')}" /></div>
-      <div class="form-group"><label>تاريخ التسليم</label><input type="date" id="oDeliv" value="${esc(o.deliveryDate || '')}" /></div>
+      <div class="form-group"><label>قراءة العداد (كم)</label><input type="number" id="oOdo" value="${esc(o.odometer || '')}" oninput="orderFormDirty=true" /></div>
+      <div class="form-group"><label>تاريخ التسليم</label><input type="date" id="oDeliv" value="${esc(o.deliveryDate || '')}" onchange="orderFormDirty=true" /></div>
     </div>
 
-    <div class="form-group"><label>الشكوى / العطل</label><input id="oComplaint" value="${esc(o.complaint || '')}" placeholder="وصف العطل..." /></div>
-    <div class="form-group"><label>العمل المنجز</label><input id="oWork" value="${esc(o.workDone || '')}" placeholder="ما تم إصلاحه..." /></div>
+    <div class="form-group"><label>الشكوى / العطل</label><input id="oComplaint" value="${esc(o.complaint || '')}" placeholder="وصف العطل..." oninput="orderFormDirty=true" /></div>
+    <div class="form-group"><label>العمل المنجز</label><input id="oWork" value="${esc(o.workDone || '')}" placeholder="ما تم إصلاحه..." oninput="orderFormDirty=true" /></div>
+    <div class="form-group"><label>ملاحظات فنية / أرقام قطع</label><input id="oTechNotes" value="${esc(o.techNotes || '')}" placeholder="أكواد أعطال، أرقام قطع، أو ملاحظات للفني..." oninput="orderFormDirty=true" /></div>
 
     <div class="section-title" style="margin-top:8px">
       <span>القطع المشتراة للسيارة</span>
@@ -1544,17 +1695,17 @@ function openOrderModal(orderId = null, preCustomerId = null) {
 
     <div style="background:var(--bg);padding:12px;border-radius:12px;margin-top:10px">
       <div class="form-row">
-        <div class="form-group" style="margin-bottom:6px"><label>أجرة اليد</label><input type="number" id="oLabor" value="${esc(o.labor || 0)}" oninput="recalcOrderPreview()" /></div>
-        <div class="form-group" style="margin-bottom:6px"><label>المبلغ المدفوع</label><input type="number" id="oPaid" value="${esc(o.paid || 0)}" oninput="recalcOrderPreview()" /></div>
+        <div class="form-group" style="margin-bottom:6px"><label>أجرة اليد</label><input type="number" id="oLabor" value="${esc(o.labor || 0)}" oninput="orderFormDirty=true;recalcOrderPreview()" /></div>
+        <div class="form-group" style="margin-bottom:6px"><label>المبلغ المدفوع</label><input type="number" id="oPaid" value="${esc(o.paid || 0)}" oninput="orderFormDirty=true;recalcOrderPreview()" /></div>
       </div>
-      <div id="orderTotalsPreview" style="font-size:0.86rem;padding-top:6px;border-top:1px solid var(--border);display:flex;justify-content:space-between"></div>
+      <div id="orderTotalsPreview" style="font-size:0.86rem;padding-top:6px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"></div>
     </div>
 
     <div style="display:flex;gap:8px;margin-top:14px">
       <button class="btn-primary" style="margin-bottom:0;flex:1" onclick="saveOrder('${esc(orderId || '')}')">حفظ أمر العمل</button>
       ${isEdit ? `<button class="btn-sm btn-danger" onclick="deleteOrder('${esc(orderId)}')">حذف</button>` : ''}
     </div>
-  `);
+  `, "order");
 
   updateOrderCarSelect(o.customerId, o.carId);
   renderPartsContainer();
@@ -1582,14 +1733,14 @@ function renderPartsContainer() {
     box.innerHTML = editingParts.map((p, idx) => `
       <div class="part-row">
         <div style="display:flex;gap:6px;margin-bottom:6px">
-          <input placeholder="اسم القطعة *" value="${esc(p.name || '')}" onchange="editingParts[${idx}].name=this.value" style="flex:2" />
-          <input placeholder="الماركة / المورد" value="${esc(p.brand || '')}" onchange="editingParts[${idx}].brand=this.value" style="flex:1" />
-          <button type="button" class="btn-sm btn-danger" onclick="editingParts.splice(${idx},1);renderPartsContainer()">×</button>
+          <input placeholder="اسم القطعة *" value="${esc(p.name || '')}" onchange="orderFormDirty=true;editingParts[${idx}].name=this.value" style="flex:2" />
+          <input placeholder="الماركة / المورد" value="${esc(p.brand || '')}" onchange="orderFormDirty=true;editingParts[${idx}].brand=this.value" style="flex:1" />
+          <button type="button" class="btn-sm btn-danger" onclick="orderFormDirty=true;editingParts.splice(${idx},1);renderPartsContainer()">×</button>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">
-          <div><label style="font-size:0.72rem">الكمية</label><input type="number" value="${esc(p.qty || 1)}" oninput="editingParts[${idx}].qty=Number(this.value)||1;recalcOrderPreview()" /></div>
-          <div><label style="font-size:0.72rem">سعر الشراء</label><input type="number" value="${esc(p.buyPrice || 0)}" oninput="editingParts[${idx}].buyPrice=Number(this.value)||0;recalcOrderPreview()" /></div>
-          <div><label style="font-size:0.72rem">البيع للزبون</label><input type="number" value="${esc(p.sellPrice || 0)}" oninput="editingParts[${idx}].sellPrice=Number(this.value)||0;recalcOrderPreview()" /></div>
+          <div><label style="font-size:0.72rem">الكمية</label><input type="number" value="${esc(p.qty || 1)}" oninput="orderFormDirty=true;editingParts[${idx}].qty=Number(this.value)||1;recalcOrderPreview()" /></div>
+          <div><label style="font-size:0.72rem">سعر الشراء</label><input type="number" value="${esc(p.buyPrice || 0)}" oninput="orderFormDirty=true;editingParts[${idx}].buyPrice=Number(this.value)||0;recalcOrderPreview()" /></div>
+          <div><label style="font-size:0.72rem">البيع للزبون</label><input type="number" value="${esc(p.sellPrice || 0)}" oninput="orderFormDirty=true;editingParts[${idx}].sellPrice=Number(this.value)||0;recalcOrderPreview()" /></div>
         </div>
       </div>
     `).join("");
@@ -1598,8 +1749,22 @@ function renderPartsContainer() {
 }
 
 function addPartRow() {
+  orderFormDirty = true;
   editingParts.push({ name: "", brand: "", supplier: "", qty: 1, buyPrice: 0, sellPrice: 0 });
   renderPartsContainer();
+}
+
+function settleFullOrderDue() {
+  const partsSell = editingParts.reduce((s, p) => s + (Number(p.qty||1) * Number(p.sellPrice||0)), 0);
+  const labor = Number(document.getElementById("oLabor")?.value || 0);
+  const total = partsSell + labor;
+  const paidInput = document.getElementById("oPaid");
+  if (paidInput) {
+    paidInput.value = total;
+    orderFormDirty = true;
+    recalcOrderPreview();
+    showToast("تم ضبط المدفوع على كامل الفاتورة");
+  }
 }
 
 function recalcOrderPreview() {
@@ -1610,11 +1775,23 @@ function recalcOrderPreview() {
   const total = partsSell + labor;
   const due = Math.max(0, total - paid);
   const profit = (partsSell - partsBuy) + labor;
+  let payBadgeText = "غير مدفوع";
+  let payBadgeClass = "badge-late";
+  if (total <= 0 || due === 0) {
+    payBadgeText = "مدفوع بالكامل";
+    payBadgeClass = "badge-done";
+  } else if (paid > 0) {
+    payBadgeText = "دفعة جزئية";
+    payBadgeClass = "badge-soon";
+  }
   const el = document.getElementById("orderTotalsPreview");
   if (el) {
     el.innerHTML = `
-      <span>القطع: <b>${fmtNum(partsSell)}</b> | الإجمالي: <b>${fmtNum(total)}</b></span>
-      <span>المتبقي: <b style="color:${due>0?'var(--red)':'var(--green)'}">${fmtNum(due)}</b> (الربح: ${fmtNum(profit)})</span>
+      <div>
+        <div>القطع: <b>${fmtNum(partsSell)}</b> | الإجمالي: <b>${fmtNum(total)}</b></div>
+        <div style="margin-top:2px">المتبقي: <b style="color:${due>0?'var(--red)':'var(--green)'}">${fmtNum(due)}</b> (الربح: ${fmtNum(profit)}) • <span class="badge ${payBadgeClass}">${payBadgeText}</span></div>
+      </div>
+      ${due > 0 ? `<button type="button" class="btn-sm btn-success" onclick="settleFullOrderDue()">تسديد الكامل</button>` : ''}
     `;
   }
 }
@@ -1635,6 +1812,7 @@ function saveOrder(orderId) {
       email: "", address: "", notes: ""
     });
     carId = "v" + (Date.now() + 1);
+    const initOdo = Number(document.getElementById("oOdo").value || 0);
     state.cars.push({
       id: carId,
       customerId: custId,
@@ -1642,7 +1820,8 @@ function saveOrder(orderId) {
       model: "", year: "",
       plate: document.getElementById("qCarPlate").value.trim(),
       vin: "", color: "", fuel: "بنزين",
-      odometer: Number(document.getElementById("oOdo").value || 0),
+      odometer: initOdo,
+      lastServiceOdo: initOdo,
       lastServiceDate: document.getElementById("oEntry").value || today,
       notes: ""
     });
@@ -1653,7 +1832,7 @@ function saveOrder(orderId) {
     carId = "v" + Date.now();
     state.cars.push({
       id: carId, customerId: custId, make, model: "", year: "", plate,
-      vin: "", color: "", fuel: "بنزين", odometer: 0, lastServiceDate: today, notes: ""
+      vin: "", color: "", fuel: "بنزين", odometer: 0, lastServiceOdo: 0, lastServiceDate: today, notes: ""
     });
   }
 
@@ -1671,6 +1850,7 @@ function saveOrder(orderId) {
     odometer: Number(document.getElementById("oOdo").value || 0),
     complaint: document.getElementById("oComplaint").value.trim(),
     workDone: document.getElementById("oWork").value.trim(),
+    techNotes: document.getElementById("oTechNotes").value.trim(),
     labor: Number(document.getElementById("oLabor").value || 0),
     paid: Number(document.getElementById("oPaid").value || 0),
     status,
@@ -1680,7 +1860,10 @@ function saveOrder(orderId) {
   const carObj = state.cars.find(v => v.id === carId);
   if (carObj) {
     if (orderObj.odometer > Number(carObj.odometer || 0)) carObj.odometer = orderObj.odometer;
-    if (status === "تم التسليم") carObj.lastServiceDate = deliveryDate || entryDate;
+    if (status === "تم التسليم") {
+      carObj.lastServiceDate = deliveryDate || entryDate;
+      if (orderObj.odometer > 0) carObj.lastServiceOdo = orderObj.odometer;
+    }
   }
 
   if (orderId) {
@@ -1690,17 +1873,20 @@ function saveOrder(orderId) {
     state.orders.unshift(orderObj);
   }
 
+  orderFormDirty = false;
   saveState();
-  closeModal();
+  closeModal(true);
   render();
   showToast("تم حفظ أمر العمل بنجاح");
 }
 
 function deleteOrder(orderId) {
   if (!confirm("هل أنت متأكد من حذف أمر العمل هذا؟")) return;
+  saveSafetySnapshot("قبل حذف أمر عمل");
   state.orders = state.orders.filter(o => o.id !== orderId);
+  orderFormDirty = false;
   saveState();
-  closeModal();
+  closeModal(true);
   render();
   showToast("تم حذف أمر العمل");
 }
@@ -1794,9 +1980,12 @@ function exportExcel() {
   ];
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(setRows), "الإعدادات");
 
-  XLSX.writeFile(wb, `ادارة_ورشة_${state.settings.workshopName.replace(/\s+/g,'_')}_${today}.xlsx`);
+  const rawPrefix = (state.settings.exportPrefix || "").trim().replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_");
+  const prefixPart = rawPrefix ? `${rawPrefix}_` : "";
+  const fileName = `${prefixPart}ادارة_ورشة_${state.settings.workshopName.replace(/\s+/g,'_')}_${today}.xlsx`;
+  XLSX.writeFile(wb, fileName);
   try { localStorage.setItem(BACKUP_META_KEY, today); } catch(e) {}
-  showToast("تم تصدير ملف Excel بنجاح");
+  showToast(`تم تصدير ${fileName}`);
 }
 
 function handleExcelImport(event) {
@@ -1837,6 +2026,7 @@ function handleExcelImport(event) {
           rows.slice(headerIdx + 1).forEach((r, i) => {
             if (r && r[0]) {
               const cust = newCustomers.find(c => c.name === String(r[0]).trim());
+              const odo = Number(r[10] || 0);
               newCars.push({
                 id: "v_imp_" + i,
                 customerId: cust ? cust.id : (newCustomers[0]?.id || ""),
@@ -1847,7 +2037,8 @@ function handleExcelImport(event) {
                 vin: r[7] || "",
                 color: r[8] || "",
                 fuel: r[9] || "بنزين",
-                odometer: Number(r[10] || 0),
+                odometer: odo,
+                lastServiceOdo: odo,
                 lastServiceDate: r[11] ? String(r[11]).slice(0, 10) : today,
                 notes: r[14] || ""
               });
@@ -1873,6 +2064,7 @@ function handleExcelImport(event) {
                 odometer: Number(r[5] || 0),
                 complaint: r[6] || "",
                 workDone: r[7] || "",
+                techNotes: "",
                 labor: Number(r[10] || 0),
                 paid: Number(r[12] || 0),
                 status: r[14] || "قيد العمل",
@@ -1908,12 +2100,13 @@ function handleExcelImport(event) {
       }
 
       if (newCustomers.length > 0) {
+        saveSafetySnapshot("قبل استيراد Excel");
         state.customers = newCustomers;
         state.cars = newCars;
         state.orders = newOrders;
         saveState();
         render();
-        showToast("تم استيراد بيانات Excel بنجاح!");
+        showToast("تم استيراد بيانات Excel بنجاح وحفظ لقطة أمان");
       } else {
         showToast("لم يتم العثور على بيانات صالحة في الملف");
       }
