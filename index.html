@@ -553,10 +553,9 @@ function showToast(msg) {
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2500);
+  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
 }
 
-// Register Service Worker
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").then((reg) => {
@@ -849,7 +848,7 @@ function renderCustomers() {
           </div>
           <div class="card-left">
             ${totalDue > 0 ? `<span class="amount-due">متبقي ${fmtNum(totalDue)}</span>` : `<span class="badge badge-good">خالص</span>`}
-            <span style="font-size:0.75rem;color:var(--navy);font-weight:700">كشف حساب ←</span>
+            <span style="font-size:0.75rem;color:var(--navy);font-weight:700">كشف حساب / حذف ←</span>
           </div>
         </div>
       `;
@@ -956,6 +955,20 @@ function renderMore() {
       <span>←</span>
     </div>
 
+    <div class="section-title">إدارة البيانات والتنظيف</div>
+    <div class="card" onclick="resetAllDataForCleanStart()" style="border-color:#FECACA">
+      <div class="card-right">
+        <div class="card-icon red">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </div>
+        <div class="card-info">
+          <div class="card-title" style="color:var(--red)">تصفير جميع البيانات (بدء نظيف)</div>
+          <div class="card-sub">حذف كافة الزبائن والسيارات وأوامر العمل التجريبية دفعة واحدة</div>
+        </div>
+      </div>
+      <span style="color:var(--red)">←</span>
+    </div>
+
     <div class="section-title">إعدادات الورشة</div>
     <div class="card" style="display:block;cursor:default">
       <div class="form-group">
@@ -967,15 +980,25 @@ function renderMore() {
         <input type="number" value="${esc(state.settings.serviceIntervalDays)}" onchange="state.settings.serviceIntervalDays=Number(this.value)||180;saveState();showToast('تم تحديث فترة الصيانة')" />
       </div>
     </div>
-
-    <div class="section-title">معلومات التطبيق (PWA)</div>
-    <div class="card" style="display:block;cursor:default;font-size:0.84rem;color:var(--muted);line-height:1.6">
-      <b style="color:var(--text)">تثبيت التطبيق على الهاتف:</b><br>
-      • <b>أندرويد (Chrome):</b> اضغط على القائمة (⋮) ثم اختر <b>"الإضافة إلى الشاشة الرئيسية"</b> أو <b>"تثبيت التطبيق"</b>.<br>
-      • <b>آيفون (Safari):</b> اضغط على زر المشاركة ثم اختر <b>"إضافة إلى الصفحة الرئيسية"</b>.<br>
-      يعمل التطبيق بشكل كامل دون إنترنت ويحفظ بياناتك تلقائياً على جهازك.
-    </div>
   `;
+}
+
+function resetAllDataForCleanStart() {
+  const totalItems = state.customers.length + state.cars.length + state.orders.length;
+  if (totalItems === 0 && state.expenses.length === 0) {
+    return showToast("التطبيق نظيف بالفعل ولا توجد بيانات لحذفها");
+  }
+  const msg1 = `تنبيه: سيتم حذف جميع الزبائن (${state.customers.length}) والسيارات (${state.cars.length}) وأوامر العمل (${state.orders.length}) والمصاريف (${state.expenses.length}) ليصبح التطبيق نظيفاً.\n\nهل تريد المتابعة؟`;
+  if (!confirm(msg1)) return;
+  if (!confirm("تأكيد أخير: لا يمكن التراجع عن التصفير إلا إذا كنت قد صدّرت ملف Excel. هل أنت متأكد؟")) return;
+
+  state.customers = [];
+  state.cars = [];
+  state.orders = [];
+  state.expenses = [];
+  saveState();
+  switchTab("home");
+  showToast("تم تصفير البيانات بنجاح — التطبيق جاهز للبدء");
 }
 
 function openModal(html) {
@@ -1061,12 +1084,15 @@ function openCustomerStatement(customerId) {
     </div>
 
     <div class="stat-summary">
-      <div style="display:flex;justify-content:space-between;align-items:start">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:8px">
         <div>
           <div style="font-size:1.15rem;font-weight:800">${esc(cust.name)}</div>
           <div style="font-size:0.82rem;opacity:0.85">${esc(cust.phone || 'بدون هاتف')} ${cust.address ? '• ' + esc(cust.address) : ''}</div>
         </div>
-        <button class="btn-sm no-print" style="background:rgba(255,255,255,0.2);color:#fff" onclick="openCustomerModal('${esc(cust.id)}')">تعديل</button>
+        <div class="no-print" style="display:flex;gap:6px">
+          <button class="btn-sm" style="background:rgba(255,255,255,0.2);color:#fff" onclick="openCustomerModal('${esc(cust.id)}')">تعديل</button>
+          <button class="btn-sm" style="background:#DC2626;color:#fff" onclick="deleteCustomer('${esc(cust.id)}')">حذف الزبون</button>
+        </div>
       </div>
       <div class="stat-grid-3">
         <div>
@@ -1123,6 +1149,40 @@ function openCustomerStatement(customerId) {
       `;
     }).join("")}
   `);
+}
+
+function deleteCustomer(customerId) {
+  const cust = getCustomer(customerId);
+  const custOrders = state.orders.filter(o => o.customerId === customerId);
+  const custCars = state.cars.filter(v => v.customerId === customerId);
+
+  const totalDue = custOrders.reduce((s, o) => s + calcOrder(o).due, 0);
+  const unfinishedOrders = custOrders.filter(o => o.status !== "تم التسليم");
+
+  const warnings = [];
+  if (totalDue > 0) {
+    warnings.push(`• يوجد ذمة مالية متبقية على الزبون بقيمة: ${fmtNum(totalDue)}`);
+  }
+  if (unfinishedOrders.length > 0) {
+    warnings.push(`• يوجد (${unfinishedOrders.length}) أمر عمل غير منتهي (${unfinishedOrders.map(o => o.status).join("، ")})`);
+  }
+
+  let message = "";
+  if (warnings.length > 0) {
+    message = `⚠️ تحذير هام قبل حذف الزبون "${cust.name}":\n\n${warnings.join("\n")}\n\nسيؤدي الحذف إلى إزالة الزبون و (${custCars.length}) سيارة و (${custOrders.length}) أمر عمل نهائياً.\nهل أنت متأكد من المتابعة رغم التنبيه؟`;
+  } else {
+    message = `هل تريد حذف الزبون "${cust.name}" مع (${custCars.length}) سيارة و (${custOrders.length}) سجل عمل نهائياً؟`;
+  }
+
+  if (!confirm(message)) return;
+
+  state.customers = state.customers.filter(c => c.id !== customerId);
+  state.cars = state.cars.filter(v => v.customerId !== customerId);
+  state.orders = state.orders.filter(o => o.customerId !== customerId);
+  saveState();
+  closeModal();
+  render();
+  showToast(`تم حذف الزبون "${cust.name}" وسجلاته`);
 }
 
 function recordCustomerPayment(customerId, maxDue) {
@@ -1295,7 +1355,10 @@ function openCustomerModal(id = null) {
     <div class="form-group"><label>رقم الهاتف</label><input id="cPhone" type="tel" value="${esc(c.phone || '')}" placeholder="09xxxxxxxx" /></div>
     <div class="form-group"><label>العنوان</label><input id="cAddr" value="${esc(c.address || '')}" placeholder="المدينة / الحي" /></div>
     <div class="form-group"><label>ملاحظات</label><input id="cNotes" value="${esc(c.notes || '')}" /></div>
-    <button class="btn-primary" onclick="saveCustomer('${esc(id || '')}')">حفظ بيانات الزبون</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn-primary" style="margin-bottom:0;flex:1" onclick="saveCustomer('${esc(id || '')}')">حفظ بيانات الزبون</button>
+      ${id ? `<button type="button" class="btn-sm btn-danger" onclick="deleteCustomer('${esc(id)}')">حذف الزبون</button>` : ''}
+    </div>
   `);
 }
 
@@ -1347,8 +1410,34 @@ function openCarModal(id = null) {
       <div class="form-group"><label>تاريخ آخر صيانة</label><input id="vLastSvc" type="date" value="${esc(v.lastServiceDate || today)}" /></div>
     </div>
     <div class="form-group"><label>رقم الشاصي (VIN)</label><input id="vVin" value="${esc(v.vin || '')}" /></div>
-    <button class="btn-primary" onclick="saveCar('${esc(id || '')}')">حفظ السيارة</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn-primary" style="margin-bottom:0;flex:1" onclick="saveCar('${esc(id || '')}')">حفظ السيارة</button>
+      ${id ? `<button type="button" class="btn-sm btn-danger" onclick="deleteCar('${esc(id)}')">حذف السيارة</button>` : ''}
+    </div>
   `);
+}
+
+function deleteCar(carId) {
+  const car = getCar(carId);
+  const carOrders = state.orders.filter(o => o.carId === carId);
+  const unfinished = carOrders.filter(o => o.status !== "تم التسليم");
+  const due = carOrders.reduce((s, o) => s + calcOrder(o).due, 0);
+
+  let warn = "";
+  if (due > 0) warn += `\n• ذمة مالية على أوامر هذه السيارة: ${fmtNum(due)}`;
+  if (unfinished.length > 0) warn += `\n• أوامر عمل غير منتهية: ${unfinished.length}`;
+
+  const msg = warn
+    ? `⚠️ تنبيه قبل حذف السيارة "${getCarDesc(car)} (${car.plate})":${warn}\n\nسيتم حذف السيارة و (${carOrders.length}) أمر عمل مرتبط بها. هل تريد المتابعة؟`
+    : `هل تريد حذف السيارة "${getCarDesc(car)} (${car.plate})" نهائياً؟`;
+
+  if (!confirm(msg)) return;
+  state.cars = state.cars.filter(v => v.id !== carId);
+  state.orders = state.orders.filter(o => o.carId !== carId);
+  saveState();
+  closeModal();
+  render();
+  showToast("تم حذف السيارة");
 }
 
 function saveCar(id) {
@@ -1384,7 +1473,7 @@ function openOrderModal(orderId = null, preCustomerId = null) {
   const o = isEdit ? state.orders.find(x => x.id === orderId) : {
     entryDate: today,
     deliveryDate: "",
-    customerId: preCustomerId || state.customers[0]?.id || "",
+    customerId: preCustomerId || state.customers[0]?.id || "__new__",
     carId: "",
     odometer: "",
     complaint: "",
@@ -1406,7 +1495,7 @@ function openOrderModal(orderId = null, preCustomerId = null) {
       <div class="form-group">
         <label>الزبون *</label>
         <select id="oCust" onchange="updateOrderCarSelect(this.value)">
-          <option value="__new__">+ زبون جديد سريع...</option>
+          <option value="__new__" ${o.customerId==='__new__'?'selected':''}>+ زبون جديد سريع...</option>
           ${state.customers.map(c => `<option value="${esc(c.id)}" ${c.id===o.customerId?'selected':''}>${esc(c.name)}</option>`).join("")}
         </select>
       </div>
@@ -1474,7 +1563,7 @@ function openOrderModal(orderId = null, preCustomerId = null) {
 function updateOrderCarSelect(custId, selectedCarId = null) {
   const quickBox = document.getElementById("quickNewBox");
   const carSel = document.getElementById("oCar");
-  if (custId === "__new__") {
+  if (custId === "__new__" || !custId) {
     quickBox.style.display = "block";
     carSel.innerHTML = `<option value="__new_car__">سيارة جديدة</option>`;
     return;
